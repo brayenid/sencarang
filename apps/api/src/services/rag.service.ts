@@ -110,6 +110,7 @@ export async function translateWithRag(params: {
     source_text: string;
     target_text: string;
     dialect: string | null;
+    contributor_note: string | null;
     similarity: number;
   };
 
@@ -123,6 +124,7 @@ export async function translateWithRag(params: {
          source_text,
          target_text,
          dialect,
+         contributor_note,
          (1 - (embedding <=> $1::vector)) AS similarity
        FROM translation_entries
        WHERE status = 'verified'
@@ -148,6 +150,7 @@ export async function translateWithRag(params: {
              source_text,
              target_text,
              dialect,
+             contributor_note,
              similarity(LOWER(target_text), $2) AS similarity
            FROM translation_entries
            WHERE status = 'verified'
@@ -161,6 +164,7 @@ export async function translateWithRag(params: {
              source_text,
              target_text,
              dialect,
+             contributor_note,
              similarity(normalized_source_text, $2) AS similarity
            FROM translation_entries
            WHERE status = 'verified'
@@ -204,6 +208,7 @@ export async function translateWithRag(params: {
     sourceText: isReverse ? r.target_text : r.source_text,
     targetText: isReverse ? r.source_text : r.target_text,
     dialect: r.dialect,
+    note: r.contributor_note,
     similarity: Number(r.similarity),
   }));
 

@@ -101,13 +101,14 @@ export async function generateGroundedTranslation(params: {
     sourceText: string;
     targetText: string;
     dialect: string | null;
+    note?: string | null;
     similarity: number;
   }>;
 }): Promise<string> {
   const contextLines = params.references
     .map(
       (r, idx) =>
-        `${idx + 1}. "${r.sourceText}" => "${r.targetText}"${r.dialect ? ` (dialek: ${r.dialect})` : ""} [kemiripan: ${(r.similarity * 100).toFixed(1)}%]`
+        `${idx + 1}. "${r.sourceText}" => "${r.targetText}"${r.dialect ? ` (dialek: ${r.dialect})` : ""}${r.note ? ` | catatan: ${r.note}` : ""} [kemiripan: ${(r.similarity * 100).toFixed(1)}%]`
     )
     .join("\n");
 
