@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { ConfirmModal, Modal } from "@/components/ui/modal";
-import { Alert, Badge, Input, Label } from "@/components/ui/primitives";
+import { Alert, Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { toast } from "@/components/ui/toast";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
@@ -305,25 +305,25 @@ export function DictionaryPage() {
                 }
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="dict-edit-dialect">Dialek (Opsional)</Label>
-                <Input
-                  id="dict-edit-dialect"
-                  value={editingEntry.dialect ?? ""}
-                  onChange={(e) => setEditingEntry({ ...editingEntry, dialect: e.target.value })}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="dict-edit-note">Catatan (Opsional)</Label>
-                <Input
-                  id="dict-edit-note"
-                  value={editingEntry.contributor_note ?? ""}
-                  onChange={(e) =>
-                    setEditingEntry({ ...editingEntry, contributor_note: e.target.value })
-                  }
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="dict-edit-dialect">Dialek (Opsional)</Label>
+              <Input
+                id="dict-edit-dialect"
+                value={editingEntry.dialect ?? ""}
+                onChange={(e) => setEditingEntry({ ...editingEntry, dialect: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="dict-edit-note">Catatan (Opsional)</Label>
+              <Textarea
+                id="dict-edit-note"
+                rows={3}
+                value={editingEntry.contributor_note ?? ""}
+                onChange={(e) =>
+                  setEditingEntry({ ...editingEntry, contributor_note: e.target.value })
+                }
+                className="resize-y text-sm"
+              />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setEditingEntry(null)}>
