@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
-import { ChevronDown, Languages, LayoutDashboard, LogIn, LogOut, Menu, PenLine, X } from "lucide-react";
+import { ChevronDown, Languages, LayoutDashboard, LogIn, LogOut, Menu, PenLine, UserCog, X } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ import { BulkContributePage } from "@/pages/BulkContributePage";
 import { QuickCurationPage } from "@/pages/QuickCurationPage";
 import { SystemTestPage } from "@/pages/SystemTestPage";
 import { AiSettingsPage } from "@/pages/AiSettingsPage";
+import { AccountSettingsPage } from "@/pages/AccountSettingsPage";
 import { ErrorPage } from "@/pages/ErrorPage";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Sencarang";
@@ -93,6 +94,12 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
                     <Link to="/dashboard">
                       <LayoutDashboard className="h-4 w-4" />
                       Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/dashboard/account">
+                      <UserCog className="h-4 w-4" />
+                      Atur Akun
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -166,14 +173,24 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
                   </Link>
                 )}
                 {user && (
-                  <Link
-                    to="/dashboard"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
-                  >
-                    <LayoutDashboard className="h-4 w-4 text-primary" />
-                    Dashboard
-                  </Link>
+                  <>
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+                    >
+                      <LayoutDashboard className="h-4 w-4 text-primary" />
+                      Dashboard
+                    </Link>
+                    <Link
+                      to="/dashboard/account"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+                    >
+                      <UserCog className="h-4 w-4 text-primary" />
+                      Atur Akun
+                    </Link>
+                  </>
                 )}
               </div>
 
@@ -367,6 +384,14 @@ export function App() {
           element={
             <DashboardShell>
               <AiSettingsPage />
+            </DashboardShell>
+          }
+        />
+        <Route
+          path="/dashboard/account"
+          element={
+            <DashboardShell>
+              <AccountSettingsPage />
             </DashboardShell>
           }
         />

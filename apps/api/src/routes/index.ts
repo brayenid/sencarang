@@ -115,6 +115,157 @@ apiRouter.get("/dictionary", requireAuth, requireRole("sudo", "admin", "curator"
 
 // --- Profil & Ringkasan Dashboard (Semua role yang login) ---
 apiRouter.get("/me", requireAuth, dashboardController.getMeHandler);
+
+// --- Pengaturan Akun Pribadi (Profil, Buat/Ubah Sandi, Tautan OAuth) ---
+apiRouter.get("/account", requireAuth, async (req, res, next) => {
+  try {
+    const authReq = req as import("../middleware/auth.middleware.js").AuthenticatedRequest;
+    const [userRes, accountsRes] = await Promise.all([
+      query<{
+        id: string;
+        name: string;
+        email: string;
+        role: string;
+        phone: string | null;
+        village: string | null;
+      }>(`SELECT "id", "name", "email", "role", "phone", "village" FROM "user" WHERE "id" = $1`, [
+        authReq.user!.id,
+      ]),
+      query<{ id: string; providerId: string; accountId: string; password: string | null }>(
+        `SELECT "id", "providerId", "accountId", "password" FROM "account" WHERE "userId" = $1`,
+        [authReq.user!.id]
+      ),
+    ]);
+
+    const userRow = userRes.rows[0];
+    const providers = accountsRes.rows.map((a) => a.providerId);
+    const hasPassword = accountsRes.rows.some(
+      (a) => a.providerId === "credential" && Boolean(a.password)
+    );
+
+    res.json({
+      data: {
+        ...userRow,
+        hasPassword,
+        linkedProviders: providers.filter((p) => p !== "credential"),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.patch("/account/profile", requireAuth, async (req, res, next) => {
+  try {
+    const authReq = req as import("../middleware/auth.middleware.js").AuthenticatedRequest;
+    const { name, phone, village } = req.body as {
+      name?: string;
+      phone?: string | null;
+      village?: string | null;
+    };
+    if (!name || name.trim().length < 2) {
+      res.status(400).json({ error: "INVALID_NAME", message: "Nama minimal 2 karakter." });
+      return;
+    }
+
+    const updated = await query(
+      `UPDATE "user"
+       SET "name" = $2, "phone" = $3, "village" = $4, "updatedAt" = NOW()
+       WHERE "id" = $1
+       RETURNING "id", "name", "email", "role", "phone", "village"`,
+      [authReq.user!.id, name.trim(), phone?.trim() || null, village?.trim() || null]
+    );
+    res.json({ data: updated.rows[0] });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.post("/account/password", requireAuth, async (req, res, next) => {
+  try {
+    const authReq = req as import("../middleware/auth.middleware.js").AuthenticatedRequest;
+    const { fromNodeHeaders } = await import("better-auth/node");
+    const { auth } = await import("../config/auth.js");
+    const { currentPassword, newPassword } = req.body as {
+      currentPassword?: string;
+      newPassword?: string;
+    };
+
+    if (!newPassword || newPassword.length < 8) {
+      res.status(400).json({
+        error: "WEAK_PASSWORD",
+        message: "Kata sandi baru minimal 8 karakter.",
+      });
+      return;
+    }
+
+    const credRes = await query<{ id: string }>(
+      `SELECT "id" FROM "account" WHERE "userId" = $1 AND "providerId" = 'credential' AND "password" IS NOT NULL`,
+      [authReq.user!.id]
+    );
+    const hasPassword = (credRes.rowCount ?? 0) > 0;
+    const headers = fromNodeHeaders(req.headers);
+
+    if (hasPassword) {
+      if (!currentPassword) {
+        res.status(400).json({
+          error: "MISSING_CURRENT_PASSWORD",
+          message: "Kata sandi saat ini wajib diisi.",
+        });
+        return;
+      }
+      await auth.api.changePassword({
+        body: { currentPassword, newPassword, revokeOtherSessions: false },
+        headers,
+      });
+    } else {
+      await auth.api.setPassword({
+        body: { newPassword },
+        headers,
+      });
+    }
+
+    res.json({ ok: true });
+  } catch (err) {
+    const msg = (err as Error)?.message || "Gagal memperbarui kata sandi.";
+    res.status(400).json({ error: "PASSWORD_ERROR", message: msg });
+  }
+});
+
+apiRouter.delete("/account/oauth/:provider", requireAuth, async (req, res, next) => {
+  try {
+    const authReq = req as import("../middleware/auth.middleware.js").AuthenticatedRequest;
+    const provider = String(req.params.provider);
+
+    const accountsRes = await query<{ id: string; providerId: string; password: string | null }>(
+      `SELECT "id", "providerId", "password" FROM "account" WHERE "userId" = $1`,
+      [authReq.user!.id]
+    );
+
+    const hasPassword = accountsRes.rows.some(
+      (a) => a.providerId === "credential" && Boolean(a.password)
+    );
+    const otherOAuth = accountsRes.rows.filter(
+      (a) => a.providerId !== "credential" && a.providerId !== provider
+    );
+
+    if (!hasPassword && otherOAuth.length === 0) {
+      res.status(400).json({
+        error: "LAST_LOGIN_METHOD",
+        message: "Buat kata sandi terlebih dahulu sebelum memutuskan tautan akun Google.",
+      });
+      return;
+    }
+
+    await query(
+      `DELETE FROM "account" WHERE "userId" = $1 AND "providerId" = $2`,
+      [authReq.user!.id, provider]
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
 apiRouter.get("/dashboard/summary", requireAuth, dashboardController.getSummaryHandler);
 apiRouter.get("/contributions/mine", requireAuth, dashboardController.getMyContributionsHandler);
 apiRouter.patch("/contributions/mine/:id", requireAuth, dashboardController.updateOwnEntryHandler);

@@ -40,6 +40,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/users": "Pengguna & Role",
   "/dashboard/ai-settings": "Pengaturan AI",
   "/dashboard/system-status": "Status Sistem",
+  "/dashboard/account": "Atur Akun",
 };
 
 /**
@@ -223,7 +224,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </a>
 
         <div className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <Link
+            to="/dashboard/account"
+            onClick={() => setMobileOpen(false)}
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md transition hover:opacity-80"
+            title="Atur Akun"
+          >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold uppercase text-primary">
               {user.name.slice(0, 2)}
             </div>
@@ -231,7 +237,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <p className="truncate text-xs font-semibold">{user.name}</p>
               <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
             </div>
-          </div>
+          </Link>
           <Button
             variant="ghost"
             size="sm"
