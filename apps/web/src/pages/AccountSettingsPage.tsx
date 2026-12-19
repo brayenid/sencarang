@@ -120,7 +120,7 @@ export function AccountSettingsPage() {
     setError(null);
     const { error: linkErr } = await authClient.linkSocial({
       provider: "google",
-      callbackURL: `${window.location.origin}/dashboard/account`,
+      callbackURL: `${window.location.origin}/account`,
     });
     if (linkErr) {
       setError(linkErr.message || "Gagal menautkan akun Google.");

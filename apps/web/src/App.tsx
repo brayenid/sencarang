@@ -97,7 +97,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link to="/dashboard/account">
+                    <Link to="/account">
                       <UserCog className="h-4 w-4" />
                       Atur Akun
                     </Link>
@@ -183,7 +183,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
                       Dashboard
                     </Link>
                     <Link
-                      to="/dashboard/account"
+                      to="/account"
                       onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
                     >
@@ -270,6 +270,14 @@ export function App() {
           element={
             <PublicLayout>
               <RegisterPage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/account"
+          element={
+            <PublicLayout>
+              <AccountSettingsPage />
             </PublicLayout>
           }
         />
@@ -384,14 +392,6 @@ export function App() {
           element={
             <DashboardShell>
               <AiSettingsPage />
-            </DashboardShell>
-          }
-        />
-        <Route
-          path="/dashboard/account"
-          element={
-            <DashboardShell>
-              <AccountSettingsPage />
             </DashboardShell>
           }
         />

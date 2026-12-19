@@ -40,7 +40,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/users": "Pengguna & Role",
   "/dashboard/ai-settings": "Pengaturan AI",
   "/dashboard/system-status": "Status Sistem",
-  "/dashboard/account": "Atur Akun",
 };
 
 /**
@@ -225,7 +224,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
         <div className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5">
           <Link
-            to="/dashboard/account"
+            to="/account"
             onClick={() => setMobileOpen(false)}
             className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md transition hover:opacity-80"
             title="Atur Akun"
