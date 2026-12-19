@@ -640,3 +640,225 @@ apiRouter.get("/system/diagnostics", requireAuth, requireRole("sudo"), async (_r
     next(err);
   }
 });
+
+// --- Verifikasi Cloudflare Turnstile (untuk Login, Register, Kontribusi, Saran) ---
+apiRouter.post("/turnstile/verify", async (req, res, next) => {
+  try {
+    const { token } = (req.body ?? {}) as { token?: string };
+    const { verifyTurnstileToken } = await import("../services/turnstile.service.js");
+    const ip =
+      (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress;
+    const check = await verifyTurnstileToken(token, ip);
+    if (!check.ok) {
+      res.status(400).json({ error: "TURNSTILE_FAILED", message: check.message });
+      return;
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- Saran & Masukan Publik 1 Arah (`/api/feedback`) ---
+apiRouter.post("/feedback", async (req, res, next) => {
+  try {
+    const {
+      name,
+      contact,
+      category = "saran",
+      message,
+      website, // honeypot anti-bot
+      turnstileToken,
+    } = (req.body ?? {}) as {
+      name?: string;
+      contact?: string;
+      category?: string;
+      message?: string;
+      website?: string;
+      turnstileToken?: string;
+    };
+
+    // 1. Honeypot: jika terisi, abaikan diam-diam agar bot mengira berhasil
+    if (website && website.trim().length > 0) {
+      res.status(201).json({ ok: true });
+      return;
+    }
+
+    // 2. Validasi isi pesan & kategori
+    const cleanMsg = (message ?? "").trim();
+    if (cleanMsg.length < 10) {
+      res.status(400).json({
+        error: "MESSAGE_TOO_SHORT",
+        message: "Saran atau masukan minimal 10 karakter agar jelas dibaca.",
+      });
+      return;
+    }
+    if (cleanMsg.length > 2000) {
+      res.status(400).json({
+        error: "MESSAGE_TOO_LONG",
+        message: "Pesan maksimal 2.000 karakter.",
+      });
+      return;
+    }
+
+    // 2b. Filter kata tidak sopan / kasar
+    const { containsProfanity } = await import("../utils/profanity.js");
+    if (containsProfanity(cleanMsg) || (name && containsProfanity(name))) {
+      res.status(400).json({
+        error: "INAPPROPRIATE_LANGUAGE",
+        message: "Mohon gunakan bahasa yang sopan dan santun saat menyampaikan masukan.",
+      });
+      return;
+    }
+
+    const allowedCategories = new Set(["saran", "bug", "bahasa", "lainnya"]);
+    const cleanCategory = allowedCategories.has(category) ? category : "saran";
+
+    // 3. Verifikasi Cloudflare Turnstile (aktif otomatis bila TURNSTILE_SECRET_KEY diisi)
+    const ip =
+      (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
+      req.socket.remoteAddress ||
+      "unknown";
+    const { verifyTurnstileToken } = await import("../services/turnstile.service.js");
+    const tsCheck = await verifyTurnstileToken(turnstileToken, ip);
+    if (!tsCheck.ok) {
+      res.status(400).json({ error: "TURNSTILE_FAILED", message: tsCheck.message });
+      return;
+    }
+
+    // 4. Rate limit anti-spam berbasis hash IP: maks 3 kiriman per 10 menit
+    const crypto = await import("node:crypto");
+    const ipHash = crypto.createHash("sha256").update(ip).digest("hex");
+    const recentRes = await query<{ count: string }>(
+      `SELECT COUNT(*)::text AS count
+       FROM feedback_submissions
+       WHERE ip_hash = $1 AND created_at > NOW() - INTERVAL '10 minutes'`,
+      [ipHash]
+    );
+    if (Number(recentRes.rows[0]?.count ?? 0) >= 3) {
+      res.status(429).json({
+        error: "RATE_LIMITED",
+        message: "Terlalu banyak kiriman dalam waktu singkat. Coba lagi beberapa menit lagi.",
+      });
+      return;
+    }
+
+    // 5. Deteksi user jika sedang login (opsional)
+    let userId: string | null = null;
+    try {
+      const { fromNodeHeaders } = await import("better-auth/node");
+      const { auth } = await import("../config/auth.js");
+      const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+      userId = session?.user?.id ?? null;
+    } catch {
+      userId = null;
+    }
+
+    const inserted = await query<{ id: string; created_at: string }>(
+      `INSERT INTO feedback_submissions (name, contact, category, message, ip_hash, user_id)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, created_at`,
+      [
+        name?.trim().slice(0, 120) || null,
+        contact?.trim().slice(0, 160) || null,
+        cleanCategory,
+        cleanMsg,
+        ipHash,
+        userId,
+      ]
+    );
+
+    res.status(201).json({ data: inserted.rows[0] });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.get(
+  "/feedback",
+  requireAuth,
+  requireRole("sudo", "admin", "curator"),
+  async (req, res, next) => {
+    try {
+      const status = String(req.query.status ?? "all");
+      const limit = Math.min(Math.max(Number(req.query.limit ?? 30), 1), 100);
+      const offset = Math.max(Number(req.query.offset ?? 0), 0);
+
+      const whereClause =
+        status === "new" || status === "read" || status === "archived" ? `WHERE f.status = $1` : "";
+      const params: unknown[] = whereClause ? [status] : [];
+
+      const [listRes, countRes, newCountRes] = await Promise.all([
+        query(
+          `SELECT f.id, f.name, f.contact, f.category, f.message, f.status, f.created_at,
+                  u.name AS user_name, u.email AS user_email
+           FROM feedback_submissions f
+           LEFT JOIN "user" u ON u.id = f.user_id
+           ${whereClause}
+           ORDER BY f.created_at DESC
+           LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, limit, offset]
+        ),
+        query<{ total: string }>(
+          `SELECT COUNT(*)::text AS total FROM feedback_submissions f ${whereClause}`,
+          params
+        ),
+        query<{ total: string }>(
+          `SELECT COUNT(*)::text AS total FROM feedback_submissions WHERE status = 'new'`
+        ),
+      ]);
+
+      const total = Number(countRes.rows[0]?.total ?? 0);
+      res.json({
+        data: listRes.rows,
+        total,
+        newCount: Number(newCountRes.rows[0]?.total ?? 0),
+        hasMore: offset + listRes.rows.length < total,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+apiRouter.patch(
+  "/feedback/:id",
+  requireAuth,
+  requireRole("sudo", "admin", "curator"),
+  async (req, res, next) => {
+    try {
+      const id = String(req.params.id);
+      const { status } = (req.body ?? {}) as { status?: string };
+      if (status !== "new" && status !== "read" && status !== "archived") {
+        res.status(400).json({ error: "INVALID_STATUS", message: "Status tidak valid." });
+        return;
+      }
+      const updated = await query(
+        `UPDATE feedback_submissions SET status = $1 WHERE id = $2 RETURNING id, status`,
+        [status, id]
+      );
+      if (updated.rows.length === 0) {
+        res.status(404).json({ error: "NOT_FOUND", message: "Saran tidak ditemukan." });
+        return;
+      }
+      res.json({ data: updated.rows[0] });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+apiRouter.delete(
+  "/feedback/:id",
+  requireAuth,
+  requireRole("sudo", "admin"),
+  async (req, res, next) => {
+    try {
+      const id = String(req.params.id);
+      await query(`DELETE FROM feedback_submissions WHERE id = $1`, [id]);
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  }
+);

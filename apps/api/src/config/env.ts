@@ -50,6 +50,7 @@ const envSchema = z.object({
   COOKIE_SECURE: booleanFromEnv,
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
+  TURNSTILE_SECRET_KEY: z.string().optional().default(""),
 
   GEMINI_API_KEY: z.string().optional().default(""),
   GEMINI_EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),

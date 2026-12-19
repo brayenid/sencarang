@@ -11,6 +11,7 @@ import {
   Languages,
   LayoutDashboard,
   LogOut,
+  MessageSquareText,
   PanelLeft,
   PlusCircle,
   Sheet,
@@ -35,6 +36,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/dictionary": "Kamus",
   "/dashboard/prompts": "Bank Soal",
   "/dashboard/contributors": "Kontributor",
+  "/dashboard/feedback": "Saran & Masukan",
   "/dashboard/languages": "Master Bahasa",
   "/dashboard/users": "Pengguna & Role",
   "/dashboard/ai-settings": "Pengaturan AI",
@@ -104,6 +106,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     { to: "/dashboard/dictionary", label: "Kamus", icon: BookMarked, show: isCurator },
     { to: "/dashboard/prompts", label: "Bank Soal", icon: BookOpen, show: isCurator },
     { to: "/dashboard/contributors", label: "Kontributor", icon: Award, show: isCurator },
+    { to: "/dashboard/feedback", label: "Saran & Masukan", icon: MessageSquareText, show: isCurator },
   ].filter((i) => i.show);
 
   const manageNav = [
@@ -253,21 +256,26 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <div className="h-full w-64">{SidebarContent}</div>
       </aside>
 
-      {/* Mobile Drawer dengan transisi slide buka/tutup halus */}
+      {/* Mobile Drawer: backdrop penuh + container drawer & isinya slide in bersamaan */}
       <div
-        className={`fixed inset-0 z-50 flex transition-opacity duration-200 ease-out lg:hidden ${
-          mobileOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+        className={`fixed inset-0 z-50 lg:hidden ${
+          mobileOpen ? "pointer-events-auto" : "pointer-events-none"
         }`}
         aria-hidden={!mobileOpen}
       >
         <div
-          className={`w-64 bg-background shadow-xl transition-transform duration-200 ease-out ${
+          className={`fixed inset-0 bg-black/40 transition-opacity duration-300 ease-out ${
+            mobileOpen ? "opacity-100" : "opacity-0"
+          }`}
+          onClick={() => setMobileOpen(false)}
+        />
+        <div
+          className={`fixed inset-y-0 left-0 z-10 w-64 bg-background shadow-xl transition-transform duration-300 ease-out will-change-transform ${
             mobileOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
           {SidebarContent}
         </div>
-        <div className="flex-1 bg-black/40" onClick={() => setMobileOpen(false)} />
       </div>
 
       {/* Inset Main Container (edge-to-edge di mobile, inset rounded di desktop) */}
@@ -292,16 +300,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <h1 className="truncate text-sm font-semibold tracking-tight">{pageTitle}</h1>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               {location.pathname === "/dashboard/users" && isAdmin && (
                 <Button
                   type="button"
                   size="sm"
                   onClick={() => window.dispatchEvent(new CustomEvent("sencarang:open-create-user"))}
-                  className="h-8 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/90"
+                  className="h-8 gap-1.5 rounded-lg bg-primary px-2.5 text-xs text-primary-foreground hover:bg-primary/90 sm:px-3 sm:text-sm"
                 >
                   <PlusCircle className="h-3.5 w-3.5" />
-                  <span>Buat Akun Baru</span>
+                  <span className="sm:hidden">Akun</span>
+                  <span className="hidden sm:inline">Buat Akun Baru</span>
                 </Button>
               )}
               {location.pathname === "/dashboard/languages" && isAdmin && (
@@ -311,10 +320,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   onClick={() =>
                     window.dispatchEvent(new CustomEvent("sencarang:open-create-language"))
                   }
-                  className="h-8 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/90"
+                  className="h-8 gap-1.5 rounded-lg bg-primary px-2.5 text-xs text-primary-foreground hover:bg-primary/90 sm:px-3 sm:text-sm"
                 >
                   <PlusCircle className="h-3.5 w-3.5" />
-                  <span>Tambah Bahasa</span>
+                  <span className="sm:hidden">Bahasa</span>
+                  <span className="hidden sm:inline">Tambah Bahasa</span>
                 </Button>
               )}
               {location.pathname === "/dashboard/prompts" && isCurator && (
@@ -324,24 +334,37 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   onClick={() =>
                     window.dispatchEvent(new CustomEvent("sencarang:open-create-prompt"))
                   }
-                  className="h-8 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/90"
+                  className="h-8 gap-1.5 rounded-lg bg-primary px-2.5 text-xs text-primary-foreground hover:bg-primary/90 sm:px-3 sm:text-sm"
                 >
                   <PlusCircle className="h-3.5 w-3.5" />
-                  <span>Tambah Soal</span>
+                  <span className="sm:hidden">Soal</span>
+                  <span className="hidden sm:inline">Tambah Soal</span>
                 </Button>
               )}
               {location.pathname === "/dashboard/curation" && isCurator && (
                 <>
-                  <Button asChild size="sm" variant="outline" className="h-8 rounded-lg px-3">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="h-8 gap-1 rounded-lg px-2 text-xs sm:gap-1.5 sm:px-3 sm:text-sm"
+                  >
                     <Link to="/dashboard/curation/quick">
                       <ClipboardCheck className="h-3.5 w-3.5" />
-                      <span>Kurasi Cepat</span>
+                      <span className="sm:hidden">Kurasi</span>
+                      <span className="hidden sm:inline">Kurasi Cepat</span>
                     </Link>
                   </Button>
-                  <Button asChild size="sm" variant="outline" className="h-8 rounded-lg px-3">
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="h-8 gap-1 rounded-lg px-2 text-xs sm:gap-1.5 sm:px-3 sm:text-sm"
+                  >
                     <Link to="/dashboard/curation/bulk">
                       <Sheet className="h-3.5 w-3.5" />
-                      <span>Tambah Banyak</span>
+                      <span className="sm:hidden">Massal</span>
+                      <span className="hidden sm:inline">Tambah Banyak</span>
                     </Link>
                   </Button>
                   <Button
@@ -350,10 +373,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     onClick={() =>
                       window.dispatchEvent(new CustomEvent("sencarang:open-quick-contribute"))
                     }
-                    className="h-8 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/90"
+                    className="h-8 gap-1 rounded-lg bg-primary px-2 text-xs text-primary-foreground hover:bg-primary/90 sm:gap-1.5 sm:px-3 sm:text-sm"
                   >
                     <PlusCircle className="h-3.5 w-3.5" />
-                    <span>Kontribusi Cepat</span>
+                    <span className="sm:hidden">Tambah</span>
+                    <span className="hidden sm:inline">Kontribusi Cepat</span>
                   </Button>
                 </>
               )}
@@ -361,11 +385,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <Button
                   asChild
                   size="sm"
-                  className="h-8 rounded-lg bg-primary px-3 text-primary-foreground hover:bg-primary/90"
+                  className="h-8 gap-1.5 rounded-lg bg-primary px-2.5 text-xs text-primary-foreground hover:bg-primary/90 sm:px-3 sm:text-sm"
                 >
                   <Link to="/contribute">
                     <PlusCircle className="h-3.5 w-3.5" />
-                    <span>Kontribusi</span>
+                    <span className="sm:hidden">Tambah</span>
+                    <span className="hidden sm:inline">Kontribusi</span>
                   </Link>
                 </Button>
               )}

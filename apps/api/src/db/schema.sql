@@ -184,3 +184,26 @@ CREATE TABLE IF NOT EXISTS app_settings (
   value TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- -----------------------------------------------------------------------------
+-- 7. SARAN & MASUKAN PUBLIK 1 ARAH (`feedback_submissions`)
+-- Menampung saran, laporan kendala, atau masukan umum dari publik/relawan.
+-- Dilengkapi `ip_hash` untuk pembatasan anti-spam.
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS feedback_submissions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(120),
+  contact VARCHAR(160),
+  category VARCHAR(32) NOT NULL DEFAULT 'saran' CHECK (category IN ('saran', 'bug', 'bahasa', 'lainnya')),
+  message TEXT NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'read', 'archived')),
+  ip_hash VARCHAR(64),
+  user_id TEXT NULL REFERENCES "user"("id") ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_feedback_status_created
+  ON feedback_submissions (status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_feedback_ip_created
+  ON feedback_submissions (ip_hash, created_at DESC);

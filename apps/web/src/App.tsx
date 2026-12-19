@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
-import { ChevronDown, Languages, LayoutDashboard, LogIn, LogOut, Menu, PenLine, UserCog, X } from "lucide-react";
+import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
+import { ChevronDown, Info, Languages, LayoutDashboard, LogIn, LogOut, Menu, MessageSquarePlus, PenLine, UserCog, X } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { Button } from "@/components/ui/button";
@@ -17,8 +17,12 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { BackgroundAccent } from "@/components/ui/bg-accent";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { ToastViewport } from "@/components/ui/toast";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { LandingPage } from "@/pages/LandingPage";
+import { AboutPage } from "@/pages/AboutPage";
+import { FeedbackPage } from "@/pages/FeedbackPage";
+import { FeedbackDashboardPage } from "@/pages/FeedbackDashboardPage";
 import { DictionaryPage } from "@/pages/DictionaryPage";
 import { ContributePage } from "@/pages/ContributePage";
 import { TranslatePage } from "@/pages/TranslatePage";
@@ -40,10 +44,12 @@ const APP_NAME = import.meta.env.VITE_APP_NAME || "Sencarang";
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
   const { user } = useCurrentUser();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const hasMobileStickyBar = location.pathname === "/contribute";
 
   return (
-    <div className="relative min-h-screen bg-background">
+    <div className="relative flex min-h-screen flex-col bg-background">
       <BackgroundAccent />
       <header className="sticky top-0 z-20 border-b border-border/70 bg-background/95 shadow-none backdrop-blur">
         <PageContainer className="flex h-16 items-center justify-between">
@@ -62,6 +68,18 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
 
           {/* Desktop Navigation */}
           <nav className="hidden items-center gap-2 sm:flex">
+            <Button asChild variant="ghost" size="sm" className="rounded-full">
+              <Link to="/about">
+                <Info className="h-4 w-4" />
+                Tentang
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm" className="rounded-full">
+              <Link to="/feedback">
+                <MessageSquarePlus className="h-4 w-4" />
+                Saran
+              </Link>
+            </Button>
             <Button asChild variant="ghost" size="sm" className="rounded-full">
               <Link to="/contribute">
                 <PenLine className="h-4 w-4" />
@@ -160,6 +178,22 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
 
               <div className="flex flex-col gap-1">
                 <Link
+                  to="/about"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+                >
+                  <Info className="h-4 w-4 text-primary" />
+                  Tentang
+                </Link>
+                <Link
+                  to="/feedback"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+                >
+                  <MessageSquarePlus className="h-4 w-4 text-primary" />
+                  Saran &amp; Masukan
+                </Link>
+                <Link
                   to="/contribute"
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
@@ -199,6 +233,11 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
                 )}
               </div>
 
+              <div className="flex items-center justify-between border-t pt-3">
+                <span className="text-xs font-medium text-muted-foreground">Tema</span>
+                <ThemeToggle />
+              </div>
+
               <div className="border-t pt-3">
                 {user ? (
                   <Button
@@ -225,10 +264,10 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="py-6">
+      <main className="flex-1 py-6">
         <PageContainer>{children}</PageContainer>
       </main>
-      <SiteFooter className="mt-6" />
+      {!hasMobileStickyBar && <SiteFooter className="mt-auto" />}
     </div>
   );
 }
@@ -236,6 +275,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
 export function App() {
   return (
     <ErrorBoundary>
+      <ToastViewport />
       <BrowserRouter>
         <Routes>
         <Route
@@ -243,6 +283,22 @@ export function App() {
           element={
             <PublicLayout>
               <LandingPage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/about"
+          element={
+            <PublicLayout>
+              <AboutPage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/feedback"
+          element={
+            <PublicLayout>
+              <FeedbackPage />
             </PublicLayout>
           }
         />
@@ -366,6 +422,14 @@ export function App() {
           element={
             <DashboardShell>
               <ContributorDetailPage />
+            </DashboardShell>
+          }
+        />
+        <Route
+          path="/dashboard/feedback"
+          element={
+            <DashboardShell>
+              <FeedbackDashboardPage />
             </DashboardShell>
           }
         />

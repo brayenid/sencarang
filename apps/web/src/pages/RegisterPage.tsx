@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { SurfacePanel } from "@/components/ui/page-container";
 import { Alert, Input, Label } from "@/components/ui/primitives";
+import { isTurnstileEnabled, TurnstileWidget } from "@/components/ui/turnstile";
 import kutaiBaratVillages from "@/data/kutai-barat-villages.json";
 
 function getPostLoginPath(role: UserRole): string {
@@ -28,6 +29,8 @@ export function RegisterPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -39,6 +42,25 @@ export function RegisterPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+
+    if (isTurnstileEnabled) {
+      if (!turnstileToken) {
+        setLoading(false);
+        setError("Tunggu verifikasi keamanan selesai terlebih dahulu.");
+        return;
+      }
+      try {
+        await apiFetch("/api/turnstile/verify", {
+          method: "POST",
+          body: JSON.stringify({ token: turnstileToken }),
+        });
+      } catch (err) {
+        setLoading(false);
+        setTurnstileReset((k) => k + 1);
+        setError((err as Error).message);
+        return;
+      }
+    }
 
     const payload = {
       name: name.trim(),
@@ -170,6 +192,8 @@ export function RegisterPage() {
                 placeholder="Minimal 8 karakter"
               />
             </div>
+
+            <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
 
             <Button type="submit" className="h-10 w-full rounded-xl" disabled={loading}>
               {loading ? "Memproses..." : "Daftar & Mulai Berkontribusi"}

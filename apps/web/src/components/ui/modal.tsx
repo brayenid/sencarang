@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, X } from "lucide-react";
 import { Button } from "./button";
 
 /**
  * Modal dialog reusable untuk form Edit atau detail data.
+ * Mendukung klik area luar (backdrop) dan tombol Escape untuk menutup.
  */
 export function Modal({
   open,
@@ -19,13 +20,26 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return createPortal(
-    <div className="animate-fade-in fixed inset-0 z-50 m-0 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
+    <div
+      onClick={onClose}
+      className="animate-fade-in fixed inset-0 z-50 m-0 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+    >
       <div
         role="dialog"
         aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
         className="animate-scale-in w-full max-w-lg rounded-2xl border bg-card p-6 shadow-xl"
       >
         <div className="flex items-start justify-between gap-4 pb-4">

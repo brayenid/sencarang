@@ -118,6 +118,40 @@
   }
 }
 
+@keyframes toastPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.82);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastShrinkOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.78);
+  }
+}
+
+.animate-toast-in {
+  animation: toastPopIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-toast-out {
+  animation: toastShrinkOut 0.24s ease-in forwards;
+}
+
 @keyframes slideDown {
   from {
     opacity: 0;
