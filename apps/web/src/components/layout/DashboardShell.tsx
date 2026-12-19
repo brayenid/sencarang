@@ -124,9 +124,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <div className="flex-1 space-y-5 overflow-y-auto pr-1">
         {/* Brand Header */}
         <div className="flex items-center justify-between px-2">
-          <Link to="/dashboard" className="text-base font-semibold tracking-tight">
-            <span className="text-primary">Sen</span>
-            <span className="text-amber-600">carang</span>
+          <Link to="/dashboard" className="flex items-center" aria-label="Sencarang Dashboard">
+            <img
+              src="/sencarang.png"
+              alt="Sencarang"
+              className="h-7 w-auto object-contain dark:brightness-0 dark:invert dark:opacity-90"
+            />
           </Link>
           <button
             type="button"

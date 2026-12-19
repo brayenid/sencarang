@@ -50,10 +50,14 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
           <Link
             to="/"
             onClick={() => setMobileMenuOpen(false)}
-            className="text-lg font-semibold tracking-tight"
+            className="flex items-center"
+            aria-label="Sencarang"
           >
-            <span className="text-primary">Sen</span>
-            <span className="text-amber-600">carang</span>
+            <img
+              src="/sencarang.png"
+              alt="Sencarang"
+              className="h-7 w-auto object-contain dark:brightness-0 dark:invert dark:opacity-90"
+            />
           </Link>
 
           {/* Desktop Navigation */}
