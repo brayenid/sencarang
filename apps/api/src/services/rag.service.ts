@@ -99,46 +99,90 @@ export async function translateWithRag(params: {
     similarity: Number(r.sim),
   }));
 
-  // Tahap 2: pgvector Similarity Search pada entri `verified`
-  const queryEmbedding = await generateEmbedding(params.text);
-  if (!queryEmbedding) {
-    return {
-      translation: "",
-      matchType: "no_verified_context",
-      confidence: 0,
-      references: [],
-      typoSuggestions,
-      note: "Padanan persis belum ditemukan di kamus, dan layanan AI belum diaktifkan.",
-    };
-  }
-
+  // Tahap 2: Hybrid Retrieval (pgvector Similarity + pg_trgm Lexical/Frasa Fallback)
+  // Menggabungkan hasil vektor dan kemiripan teks agar kalimat dengan nama orang (misal "Nama saya brayen")
+  // atau entri yang belum sempat di-embed tetap bisa memanfaatkan rujukan kamus terverifikasi.
   const settings = await getAiSettings();
-  const vectorLiteral = toPgVector(queryEmbedding);
-  const ragRes = await query<{
+  const queryEmbedding = await generateEmbedding(params.text);
+
+  type RefRow = {
     id: string;
     source_text: string;
     target_text: string;
     dialect: string | null;
     similarity: number;
-  }>(
-    `SELECT
-       id,
-       source_text,
-       target_text,
-       dialect,
-       (1 - (embedding <=> $1::vector)) AS similarity
-     FROM translation_entries
-     WHERE status = 'verified'
-       AND source_lang = $2
-       AND target_lang = 'id'
-       AND embedding IS NOT NULL
-       AND (1 - (embedding <=> $1::vector)) >= $3
-     ORDER BY embedding <=> $1::vector ASC
-     LIMIT $4`,
-    [vectorLiteral, regionalLang, settings.ragSimilarityThreshold, settings.ragTopK]
-  );
+  };
 
-  if (ragRes.rows.length === 0) {
+  const mergedMap = new Map<string, RefRow>();
+
+  if (queryEmbedding) {
+    const vectorLiteral = toPgVector(queryEmbedding);
+    const ragRes = await query<RefRow>(
+      `SELECT
+         id,
+         source_text,
+         target_text,
+         dialect,
+         (1 - (embedding <=> $1::vector)) AS similarity
+       FROM translation_entries
+       WHERE status = 'verified'
+         AND source_lang = $2
+         AND target_lang = 'id'
+         AND embedding IS NOT NULL
+         AND (1 - (embedding <=> $1::vector)) >= $3
+       ORDER BY embedding <=> $1::vector ASC
+       LIMIT $4`,
+      [vectorLiteral, regionalLang, settings.ragSimilarityThreshold, settings.ragTopK]
+    );
+    for (const row of ragRes.rows) {
+      mergedMap.set(row.id, { ...row, similarity: Number(row.similarity) });
+    }
+  }
+
+  // Lengkapi dengan pencocokan trigram (`pg_trgm`) pada entri `verified`
+  if (mergedMap.size < settings.ragTopK) {
+    const trgmRes = await query<RefRow>(
+      isReverse
+        ? `SELECT
+             id,
+             source_text,
+             target_text,
+             dialect,
+             similarity(LOWER(target_text), $2) AS similarity
+           FROM translation_entries
+           WHERE status = 'verified'
+             AND source_lang = $1
+             AND target_lang = 'id'
+             AND similarity(LOWER(target_text), $2) >= 0.35
+           ORDER BY similarity DESC
+           LIMIT $3`
+        : `SELECT
+             id,
+             source_text,
+             target_text,
+             dialect,
+             similarity(normalized_source_text, $2) AS similarity
+           FROM translation_entries
+           WHERE status = 'verified'
+             AND source_lang = $1
+             AND target_lang = 'id'
+             AND similarity(normalized_source_text, $2) >= 0.35
+           ORDER BY similarity DESC
+           LIMIT $3`,
+      [regionalLang, normalized, settings.ragTopK]
+    );
+    for (const row of trgmRes.rows) {
+      if (!mergedMap.has(row.id)) {
+        mergedMap.set(row.id, { ...row, similarity: Number(row.similarity) });
+      }
+    }
+  }
+
+  const combinedRows = Array.from(mergedMap.values())
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, settings.ragTopK);
+
+  if (combinedRows.length === 0) {
     return {
       translation: "",
       matchType: "no_verified_context",
@@ -155,7 +199,7 @@ export async function translateWithRag(params: {
   );
   const langMap = new Map(langNamesRes.rows.map((r) => [r.code, r.name]));
 
-  const references = ragRes.rows.map((r) => ({
+  const references = combinedRows.map((r) => ({
     id: r.id,
     sourceText: isReverse ? r.target_text : r.source_text,
     targetText: isReverse ? r.source_text : r.target_text,
