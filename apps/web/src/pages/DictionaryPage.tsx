@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { LanguageItem, PaginatedResponse, UnitType } from "@dayak/shared";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { apiFetch } from "@/lib/api";
@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FilterBar } from "@/components/ui/filter-bar";
 import { ConfirmModal, Modal } from "@/components/ui/modal";
 import { Alert, Badge, Input, Label } from "@/components/ui/primitives";
 import { toast } from "@/components/ui/toast";
@@ -224,13 +225,17 @@ export function DictionaryPage() {
         onLoadMore={() => loadDictionary(true)}
         emptyMessage="Belum ada entri terverifikasi yang sesuai filter."
         toolbar={
-          <>
-            <Input
-              placeholder="Cari kata daerah / Indonesia..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-56"
-            />
+          <FilterBar
+            searchValue={search}
+            onSearchChange={setSearch}
+            onSearchSubmit={() => loadDictionary(false)}
+            searchPlaceholder="Cari kata daerah / Indonesia..."
+            activeFilterCount={(letter !== "all" ? 1 : 0) + (unitType !== "all" ? 1 : 0)}
+            onResetFilters={() => {
+              setLetter("all");
+              setUnitType("all");
+            }}
+          >
             {languages.length > 0 && (
               <select
                 value={selectedLang}
@@ -266,10 +271,7 @@ export function DictionaryPage() {
               <option value="phrase">Frasa</option>
               <option value="sentence">Kalimat</option>
             </select>
-            <Button size="sm" variant="outline" onClick={() => loadDictionary(false)}>
-              <Search className="h-4 w-4" />
-            </Button>
-          </>
+          </FilterBar>
         }
       />
 
