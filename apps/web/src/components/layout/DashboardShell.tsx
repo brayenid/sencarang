@@ -37,6 +37,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/prompts": "Bank Soal",
   "/dashboard/contributors": "Kontributor",
   "/dashboard/feedback": "Saran & Masukan",
+  "/dashboard/translate": "Uji Penerjemah",
   "/dashboard/languages": "Master Bahasa",
   "/dashboard/users": "Pengguna & Role",
   "/dashboard/ai-settings": "Pengaturan AI",
@@ -107,6 +108,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     { to: "/dashboard/prompts", label: "Bank Soal", icon: BookOpen, show: isCurator },
     { to: "/dashboard/contributors", label: "Kontributor", icon: Award, show: isCurator },
     { to: "/dashboard/feedback", label: "Saran & Masukan", icon: MessageSquareText, show: isCurator },
+    { to: "/dashboard/translate", label: "Uji Penerjemah", icon: Languages, show: isCurator },
   ].filter((i) => i.show);
 
   const manageNav = [

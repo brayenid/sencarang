@@ -442,8 +442,8 @@ apiRouter.patch("/users/:id/role", requireAuth, requireRole("sudo", "admin"), da
 apiRouter.delete("/users/:id", requireAuth, requireRole("sudo", "admin"), dashboardController.deleteUserHandler);
 apiRouter.get("/export/corpus", requireAuth, requireRole("sudo", "admin"), dashboardController.exportCorpusHandler);
 
-// --- Alur Penerjemah RAG Internal (`/translate`, sementara khusus `sudo`) ---
-apiRouter.post("/translate", requireAuth, requireRole("sudo"), workflowController.translateHandler);
+// --- Alur Penerjemah RAG Internal (`/translate` & `/dashboard/translate`, khusus `curator`, `admin`, `sudo`) ---
+apiRouter.post("/translate", requireAuth, requireRole("sudo", "admin", "curator"), workflowController.translateHandler);
 
 // --- Pengaturan Model AI Dinamis Multi-Provider (Khusus `sudo`) ---
 apiRouter.get("/system/ai-settings", requireAuth, requireRole("sudo"), async (_req, res, next) => {

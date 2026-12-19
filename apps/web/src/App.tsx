@@ -434,6 +434,14 @@ export function App() {
           }
         />
         <Route
+          path="/dashboard/translate"
+          element={
+            <DashboardShell>
+              <TranslatePage mode="technical" />
+            </DashboardShell>
+          }
+        />
+        <Route
           path="/dashboard/languages"
           element={
             <DashboardShell>

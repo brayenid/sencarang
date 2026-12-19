@@ -112,20 +112,21 @@ export async function generateGroundedTranslation(params: {
     .join("\n");
 
   const prompt = [
-    `Anda adalah asisten penerjemah pelestarian bahasa daerah (${params.sourceLangName} -> ${params.targetLangName}).`,
+    `Anda adalah penerjemah pelestarian bahasa daerah (${params.sourceLangName} -> ${params.targetLangName}).`,
     "ATURAN KETAT:",
-    "1. Gunakan HANYA rujukan korpus terverifikasi di bawah ini sebagai dasar penerjemahan.",
+    "1. Gunakan HANYA rujukan kamus terverifikasi di bawah ini sebagai dasar penerjemahan.",
     "2. Jangan mengarang kosakata bahasa daerah yang tidak didukung oleh rujukan.",
     "3. Nama orang, nama tempat, atau angka tetap dipertahankan apa adanya untuk mengisi pola rujukan (misal rujukan \"Nama saya...\" dipakai untuk menerjemahkan \"Nama saya Brayen\").",
-    "4. Jika rujukan tetap tidak cukup untuk menerjemahkan kata lainnya, nyatakan dengan jujur bagian mana yang belum tersedia.",
+    "4. Jawab HANYA dengan teks hasil terjemahannya saja secara langsung — TANPA kata pengantar, TANPA penjelasan, TANPA tanda kutip.",
+    "5. Hanya jika rujukan benar-benar tidak cukup untuk menerjemahkan, tuliskan singkat bagian mana yang belum tersedia.",
     "",
     "RUJUKAN TERVERIFIKASI:",
     contextLines,
     "",
-    `TEKS YANG DITERJEMAHKAN (${params.sourceLangName}):`,
+    `TEKS (${params.sourceLangName}):`,
     params.text,
     "",
-    `Berikan hasil terjemahan ringkas dalam ${params.targetLangName}:`,
+    `Terjemahan (${params.targetLangName}):`,
   ].join("\n");
 
   const reply = await runGeneration(prompt);

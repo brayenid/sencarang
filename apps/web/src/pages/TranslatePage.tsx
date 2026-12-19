@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { ArrowLeftRight, Check, ChevronRight, Globe2 } from "lucide-react";
+import { ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, Copy, Globe2 } from "lucide-react";
 import type { LanguageItem, TranslateResponse } from "@dayak/shared";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { apiFetch } from "@/lib/api";
@@ -15,19 +15,28 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SurfacePanel } from "@/components/ui/page-container";
 import { Alert, Badge, Label, Textarea } from "@/components/ui/primitives";
+import { toast } from "@/components/ui/toast";
 
-const MATCH_TYPE_LABELS: Record<string, string> = {
-  exact: "Ditemukan di Kamus",
-  rag_llm: "Terjemahan Cerdas",
+const PUBLIC_MATCH_LABELS: Record<string, string> = {
+  exact: "Dari Kamus",
+  rag_llm: "Bantuan AI",
   no_verified_context: "Belum Tersedia",
 };
 
+const TECH_MATCH_LABELS: Record<string, string> = {
+  exact: "Exact Match (Kamus)",
+  rag_llm: "Hybrid RAG + LLM",
+  no_verified_context: "No Verified Context",
+};
+
 /**
- * Halaman Penerjemah Dua Arah (`/translate`):
- * Mendukung Bahasa Daerah -> Bahasa Indonesia dan Bahasa Indonesia -> Bahasa Daerah
- * dengan bahasa antarmuka yang umum dan mudah dipahami.
+ * Halaman Penerjemah Dua Arah:
+ * - `mode="public"` (`/translate`): tampilan bersih & ramah pengguna tanpa istilah teknis.
+ * - `mode="technical"` (`/dashboard/translate`): tampilan lengkap untuk sudo, admin, & kurator
+ *   dengan detail teknis (matchType, skor kemiripan %, rujukan terbuka).
  */
-export function TranslatePage() {
+export function TranslatePage({ mode = "public" }: { mode?: "public" | "technical" }) {
+  const isTech = mode === "technical";
   const { user, loading: authLoading } = useCurrentUser();
   const [languages, setLanguages] = useState<LanguageItem[]>([]);
   const [regionalLang, setRegionalLang] = useState("tunjung");
@@ -36,6 +45,8 @@ export function TranslatePage() {
   const [result, setResult] = useState<TranslateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showRefs, setShowRefs] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     apiFetch<{ data: LanguageItem[] }>("/api/languages?active=true")
@@ -55,11 +66,12 @@ export function TranslatePage() {
     return <Navigate to="/login" replace />;
   }
 
-  if (user.role !== "sudo") {
+  const isReviewer = user.role === "sudo" || user.role === "admin" || user.role === "curator";
+  if ((isTech && !isReviewer) || (!isTech && user.role !== "sudo")) {
     return (
       <div className="mx-auto max-w-xl py-8">
         <Alert variant="destructive">
-          Halaman Penerjemah saat ini masih dikunci khusus untuk Super Admin selama tahap
+          Halaman Penerjemah saat ini masih dikunci khusus untuk tim pengelola selama tahap
           pengumpulan data.
         </Alert>
       </div>
@@ -81,6 +93,8 @@ export function TranslatePage() {
   async function runTranslate(inputText: string) {
     setLoading(true);
     setError(null);
+    setShowRefs(false);
+    setCopied(false);
     try {
       const res = await apiFetch<{ data: TranslateResponse }>("/api/translate", {
         method: "POST",
@@ -91,6 +105,18 @@ export function TranslatePage() {
       setError((err as Error).message);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleCopy() {
+    if (!result?.translation) return;
+    try {
+      await navigator.clipboard.writeText(result.translation);
+      setCopied(true);
+      toast.success("Hasil terjemahan disalin.");
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore
     }
   }
 
@@ -231,8 +257,9 @@ export function TranslatePage() {
           <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2.5 sm:px-6 sm:py-3">
             <span className="text-xs font-semibold sm:text-sm">Hasil ({toLabel})</span>
             {result && (
-              <Badge variant="default">
-                {MATCH_TYPE_LABELS[result.matchType] ?? result.matchType}
+              <Badge variant={isTech ? "default" : "outline"} className="text-[11px]">
+                {(isTech ? TECH_MATCH_LABELS : PUBLIC_MATCH_LABELS)[result.matchType] ??
+                  result.matchType}
               </Badge>
             )}
           </div>
@@ -243,51 +270,108 @@ export function TranslatePage() {
               </p>
             ) : (
               <div className="animate-fade-in-up space-y-4">
-                <div className="rounded-xl border border-primary/15 bg-secondary/45 p-3.5 sm:p-4">
-                  <p className="text-sm font-semibold text-foreground sm:text-base">
+                <div className="relative rounded-xl border border-border bg-muted/25 p-4 pr-11 sm:p-5 sm:pr-12">
+                  <p className="text-base font-semibold leading-relaxed text-foreground sm:text-lg">
                     {result.translation || result.note || "Belum ada hasil."}
                   </p>
+                  {result.translation && (
+                    <button
+                      type="button"
+                      onClick={handleCopy}
+                      className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                      title="Salin hasil"
+                      aria-label="Salin hasil"
+                    >
+                      {copied ? (
+                        <Check className="h-4 w-4 text-emerald-500" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                    </button>
+                  )}
                 </div>
 
-                {result.typoSuggestions && result.typoSuggestions.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground">Maksud Anda:</p>
-                    <div className="flex flex-wrap gap-2">
-                      {result.typoSuggestions.map((sug) => (
-                        <button
-                          key={sug.text}
-                          type="button"
-                          onClick={() => {
-                            setText(sug.text);
-                            runTranslate(sug.text);
-                          }}
-                          className="rounded-full border border-primary/25 bg-secondary/60 px-3 py-1 text-xs font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground"
-                        >
-                          {sug.text}
-                        </button>
+                {/* Maksud Anda: di mode publik hanya muncul saat terjemahan tidak ditemukan; di mode teknis selalu tampil */}
+                {result.typoSuggestions &&
+                  result.typoSuggestions.length > 0 &&
+                  (isTech || result.matchType === "no_verified_context") && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground">Maksud Anda:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {result.typoSuggestions.map((sug) => (
+                          <button
+                            key={sug.text}
+                            type="button"
+                            onClick={() => {
+                              setText(sug.text);
+                              runTranslate(sug.text);
+                            }}
+                            className="rounded-full border border-primary/25 bg-secondary/60 px-3 py-1 text-xs font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground"
+                          >
+                            {sug.text}
+                            {isTech ? ` (${(sug.similarity * 100).toFixed(0)}%)` : ""}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {/* Rujukan Kamus: di mode teknis selalu terbuka + skor %, di mode publik tersembunyi di balik toggle */}
+                {result.references.length > 0 &&
+                  (isTech ? (
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Detail Rujukan RAG ({result.references.length}) · Confidence:{" "}
+                        {(result.confidence * 100).toFixed(0)}%
+                      </p>
+                      {result.references.map((ref) => (
+                        <div key={ref.id} className="rounded-xl border p-3 text-sm">
+                          <div className="font-medium">
+                            {ref.sourceText} &rarr; {ref.targetText}
+                          </div>
+                          <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                            Similarity: {(ref.similarity * 100).toFixed(1)}%
+                            {ref.dialect ? ` • Dialek: ${ref.dialect}` : ""}
+                          </div>
+                        </div>
                       ))}
                     </div>
-                  </div>
-                )}
-
-                {result.references.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Catatan Rujukan ({result.references.length})
-                    </p>
-                    {result.references.map((ref) => (
-                      <div key={ref.id} className="rounded-xl border p-3 text-sm">
-                        <div className="font-medium">
-                          {ref.sourceText} &rarr; {ref.targetText}
+                  ) : (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowRefs((v) => !v)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-foreground"
+                      >
+                        <BookOpen className="h-3.5 w-3.5 text-primary" />
+                        <span>Sumber kamus ({result.references.length})</span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform ${showRefs ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                      {showRefs && (
+                        <div className="animate-fade-in-up space-y-1.5">
+                          {result.references.map((ref) => (
+                            <div
+                              key={ref.id}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 text-xs"
+                            >
+                              <span className="font-medium text-foreground">
+                                {ref.sourceText}{" "}
+                                <span className="text-muted-foreground">&rarr;</span>{" "}
+                                {ref.targetText}
+                              </span>
+                              {ref.dialect && (
+                                <span className="text-[11px] text-muted-foreground">
+                                  {ref.dialect}
+                                </span>
+                              )}
+                            </div>
+                          ))}
                         </div>
-                        <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                          Tingkat kecocokan: {(ref.similarity * 100).toFixed(0)}%
-                          {ref.dialect ? ` • Dialek: ${ref.dialect}` : ""}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                      )}
+                    </div>
+                  ))}
               </div>
             )}
           </div>
