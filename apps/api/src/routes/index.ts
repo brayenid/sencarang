@@ -1,0 +1,435 @@
+import { Router } from "express";
+import { query } from "../config/db.js";
+import {
+  getCachedJson,
+  PUBLIC_STATS_CACHE_KEY,
+  setCachedJson,
+} from "../config/redis.js";
+import { attachOptionalUser, requireAuth, requireRole } from "../middleware/auth.middleware.js";
+import * as languageController from "../controllers/language.controller.js";
+import * as workflowController from "../controllers/workflow.controller.js";
+import * as dashboardController from "../controllers/dashboard.controller.js";
+
+export const apiRouter = Router();
+
+// --- Health Check ---
+apiRouter.get("/health", (_req, res) => {
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+// --- Statistik Publik untuk Halaman Utama (Cache Redis Jangka Panjang + Fallback PostgreSQL) ---
+apiRouter.get("/stats/public", async (_req, res, next) => {
+  try {
+    const cached = await getCachedJson<{
+      totalPrompts: number;
+      totalContributions: number;
+      verifiedContributions: number;
+      totalContributors: number;
+    }>(PUBLIC_STATS_CACHE_KEY);
+
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      res.json({ data: cached });
+      return;
+    }
+
+    const [promptsRes, totalContribRes, verifiedRes, contributorsRes] = await Promise.all([
+      query<{ count: string }>(`SELECT COUNT(*) AS count FROM prompt_items WHERE is_active = TRUE`),
+      query<{ count: string }>(
+        `SELECT COUNT(*) AS count FROM translation_entries WHERE status IN ('pending', 'verified')`
+      ),
+      query<{ count: string }>(
+        `SELECT COUNT(*) AS count FROM translation_entries WHERE status = 'verified'`
+      ),
+      query<{ count: string }>(
+        `SELECT COUNT(DISTINCT contributor_key) AS count FROM translation_entries`
+      ),
+    ]);
+
+    const stats = {
+      totalPrompts: Number(promptsRes.rows[0]?.count ?? 0),
+      totalContributions: Number(totalContribRes.rows[0]?.count ?? 0),
+      verifiedContributions: Number(verifiedRes.rows[0]?.count ?? 0),
+      totalContributors: Number(contributorsRes.rows[0]?.count ?? 0),
+    };
+
+    await setCachedJson(PUBLIC_STATS_CACHE_KEY, stats);
+    res.setHeader("X-Cache", "MISS");
+    res.json({ data: stats });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- Kamus Leksikal Internal (Hanya entri `verified`, khusus `curator`, `admin`, `sudo`) ---
+apiRouter.get("/dictionary", requireAuth, requireRole("sudo", "admin", "curator"), async (req, res, next) => {
+  try {
+    const lang = req.query.lang && req.query.lang !== "all" ? String(req.query.lang) : null;
+    const letter =
+      req.query.letter && req.query.letter !== "all"
+        ? String(req.query.letter).trim().toLowerCase().slice(0, 1)
+        : null;
+    const unitType =
+      req.query.unitType && req.query.unitType !== "all" ? String(req.query.unitType) : null;
+    const search = req.query.search ? String(req.query.search).trim() : null;
+    const limit = Math.min(Math.max(Number(req.query.limit) || 24, 1), 100);
+    const offset = Math.max(Number(req.query.offset) || 0, 0);
+
+    const [rowsRes, countRes] = await Promise.all([
+      query(
+        `SELECT
+           id, source_lang, target_lang, unit_type, dialect,
+           source_text, target_text, contributor_note, reviewed_at
+         FROM translation_entries
+         WHERE status = 'verified'
+           AND ($1::text IS NULL OR source_lang = $1)
+           AND ($2::text IS NULL OR normalized_source_text LIKE $2 || '%')
+           AND ($3::text IS NULL OR unit_type = $3)
+           AND ($4::text IS NULL OR source_text ILIKE '%' || $4 || '%' OR target_text ILIKE '%' || $4 || '%')
+         ORDER BY normalized_source_text ASC, target_text ASC
+         LIMIT $5 OFFSET $6`,
+        [lang, letter, unitType, search, limit, offset]
+      ),
+      query<{ count: string }>(
+        `SELECT COUNT(*) AS count
+         FROM translation_entries
+         WHERE status = 'verified'
+           AND ($1::text IS NULL OR source_lang = $1)
+           AND ($2::text IS NULL OR normalized_source_text LIKE $2 || '%')
+           AND ($3::text IS NULL OR unit_type = $3)
+           AND ($4::text IS NULL OR source_text ILIKE '%' || $4 || '%' OR target_text ILIKE '%' || $4 || '%')`,
+        [lang, letter, unitType, search]
+      ),
+    ]);
+
+    const total = Number(countRes.rows[0]?.count ?? 0);
+    res.json({
+      data: rowsRes.rows,
+      total,
+      hasMore: offset + rowsRes.rows.length < total,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- Profil & Ringkasan Dashboard (Semua role yang login) ---
+apiRouter.get("/me", requireAuth, dashboardController.getMeHandler);
+apiRouter.get("/dashboard/summary", requireAuth, dashboardController.getSummaryHandler);
+apiRouter.get("/contributions/mine", requireAuth, dashboardController.getMyContributionsHandler);
+apiRouter.patch("/contributions/mine/:id", requireAuth, dashboardController.updateOwnEntryHandler);
+apiRouter.delete("/contributions/mine/:id", requireAuth, dashboardController.deleteOwnEntryHandler);
+
+// --- Master Bahasa (Publik baca, Sudo & Admin tulis/hapus) ---
+apiRouter.get("/languages", languageController.getLanguages);
+apiRouter.post("/languages", requireAuth, requireRole("sudo", "admin"), languageController.postLanguage);
+apiRouter.patch("/languages/:code", requireAuth, requireRole("sudo", "admin"), languageController.patchLanguage);
+apiRouter.delete("/languages/:code", requireAuth, requireRole("sudo", "admin"), dashboardController.deleteLanguageHandler);
+
+// --- Alur Kontribusi (`/contribute`, wajib login agar identitas & riwayat relawan tercatat) ---
+apiRouter.get("/prompts/next", requireAuth, workflowController.getNextPromptHandler);
+apiRouter.post("/prompts/skip", requireAuth, workflowController.skipPromptHandler);
+apiRouter.post("/contributions", requireAuth, workflowController.submitContributionHandler);
+apiRouter.post("/contributions/bulk", requireAuth, async (req, res, next) => {
+  try {
+    const authReq = req as import("../middleware/auth.middleware.js").AuthenticatedRequest;
+    const { sourceLang = "tunjung", targetLang = "id", rows } = req.body as {
+      sourceLang?: string;
+      targetLang?: string;
+      rows?: Array<{
+        sourceText?: string;
+        targetText?: string;
+        unitType?: "word" | "phrase" | "sentence";
+        dialect?: string | null;
+        note?: string | null;
+      }>;
+    };
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      res.status(400).json({ error: "EMPTY_ROWS", message: "Minimal isi satu baris data." });
+      return;
+    }
+
+    const { submitContribution } = await import("../services/contribution.service.js");
+    let insertedCount = 0;
+
+    for (const row of rows.slice(0, 200)) {
+      const s = (row.sourceText ?? "").trim();
+      const t = (row.targetText ?? "").trim();
+      if (!s || !t) continue;
+      await submitContribution({
+        promptId: null,
+        userId: authReq.user!.id,
+        sourceLang,
+        targetLang,
+        sourceText: s,
+        targetText: t,
+        unitType: row.unitType,
+        dialect: row.dialect?.trim() || null,
+        register: "neutral",
+        contributorKey: authReq.user!.id,
+        contributorName: authReq.user!.name,
+        contributorNote: row.note?.trim() || null,
+      });
+      insertedCount++;
+    }
+
+    res.status(201).json({ data: { insertedCount } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- Bank Soal Management (`curator`, `admin`, `sudo`) ---
+apiRouter.get("/prompts", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.listPromptsHandler);
+apiRouter.get("/prompts/:id/relations", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.getPromptRelationsHandler);
+apiRouter.post("/prompts", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.createPromptHandler);
+apiRouter.patch("/prompts/:id", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.updatePromptHandler);
+apiRouter.delete("/prompts/:id", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.deletePromptHandler);
+
+// --- Alur Kurasi & Edit/Hapus Entri (`curator`, `admin`, `sudo`) ---
+apiRouter.get("/curation", requireAuth, requireRole("sudo", "admin", "curator"), workflowController.listCurationHandler);
+apiRouter.patch("/curation/bulk", requireAuth, requireRole("sudo", "admin", "curator"), async (req, res, next) => {
+  try {
+    const authReq = req as import("../middleware/auth.middleware.js").AuthenticatedRequest;
+    const { items } = req.body as {
+      items?: Array<{ id: string; status: "verified" | "rejected" }>;
+    };
+
+    if (!Array.isArray(items) || items.length === 0) {
+      res.status(400).json({ error: "EMPTY_ITEMS", message: "Minimal pilih satu entri untuk disimpan." });
+      return;
+    }
+
+    const { curateEntry } = await import("../services/contribution.service.js");
+    let updatedCount = 0;
+
+    for (const item of items.slice(0, 200)) {
+      if (!item.id || (item.status !== "verified" && item.status !== "rejected")) continue;
+      const updated = await curateEntry({
+        entryId: item.id,
+        status: item.status,
+        reviewerId: authReq.user!.id,
+      });
+      if (updated) updatedCount++;
+    }
+
+    res.json({ data: { updatedCount } });
+  } catch (err) {
+    next(err);
+  }
+});
+apiRouter.patch("/curation/:id", requireAuth, requireRole("sudo", "admin", "curator"), workflowController.curateEntryHandler);
+apiRouter.patch("/curation/:id/edit", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.updateEntryHandler);
+apiRouter.delete("/curation/:id", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.deleteEntryHandler);
+
+// --- Kontributor & Detail Kontribusinya (`curator`, `admin`, `sudo`) ---
+apiRouter.get("/contributors", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.listContributorsHandler);
+apiRouter.get("/contributors/:id", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.getContributorProfileHandler);
+apiRouter.get("/contributors/:id/contributions", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.listContributorEntriesHandler);
+
+// --- Manajemen Pengguna & Role + Export Korpus (`sudo` & `admin`, dengan proteksi akun `sudo`) ---
+apiRouter.get("/users", requireAuth, requireRole("sudo", "admin"), dashboardController.listUsersHandler);
+apiRouter.post("/users", requireAuth, requireRole("sudo", "admin"), dashboardController.createUserHandler);
+apiRouter.patch("/users/:id/role", requireAuth, requireRole("sudo", "admin"), dashboardController.updateUserRoleHandler);
+apiRouter.delete("/users/:id", requireAuth, requireRole("sudo", "admin"), dashboardController.deleteUserHandler);
+apiRouter.get("/export/corpus", requireAuth, requireRole("sudo", "admin"), dashboardController.exportCorpusHandler);
+
+// --- Alur Penerjemah RAG Internal (`/translate`, sementara khusus `sudo`) ---
+apiRouter.post("/translate", requireAuth, requireRole("sudo"), workflowController.translateHandler);
+
+// --- Pengaturan Model AI Dinamis Multi-Provider (Khusus `sudo`) ---
+apiRouter.get("/system/ai-settings", requireAuth, requireRole("sudo"), async (_req, res, next) => {
+  try {
+    const { getMaskedAiSettings } = await import("../services/settings.service.js");
+    const settings = await getMaskedAiSettings();
+    res.json({ data: settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+apiRouter.patch("/system/ai-settings", requireAuth, requireRole("sudo"), async (req, res, next) => {
+  try {
+    const { updateAiSettings } = await import("../services/settings.service.js");
+    const updated = await updateAiSettings(req.body ?? {});
+    res.json({ data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- Diagnostik & Tester Infrastruktur (Khusus `sudo`) ---
+apiRouter.get("/system/diagnostics", requireAuth, requireRole("sudo"), async (_req, res, next) => {
+  try {
+    const { env } = await import("../config/env.js");
+    const { pingRedis } = await import("../config/redis.js");
+    const { generateEmbedding, pingGeminiGeneration } = await import("../services/gemini.service.js");
+    const { getAiSettings } = await import("../services/settings.service.js");
+    const aiSettings = await getAiSettings();
+
+    // 1. Server Status
+    const memMb = Math.round(process.memoryUsage().rss / 1024 / 1024);
+    const serverCheck = {
+      status: "ok" as const,
+      nodeVersion: process.version,
+      nodeEnv: env.NODE_ENV,
+      uptimeSeconds: Math.round(process.uptime()),
+      memoryMb: memMb,
+    };
+
+    // 2. PostgreSQL + Ekstensi (pgcrypto, vector, pg_trgm)
+    let pgCheck: {
+      status: "ok" | "error";
+      latencyMs: number;
+      version?: string;
+      extensions: Record<string, boolean>;
+      counts?: Record<string, number>;
+      error?: string;
+    };
+    const pgStart = Date.now();
+    try {
+      const [verRes, extRes, countRes] = await Promise.all([
+        query<{ version: string }>(`SELECT version()`),
+        query<{ extname: string }>(
+          `SELECT extname FROM pg_extension WHERE extname IN ('pgcrypto', 'vector', 'pg_trgm')`
+        ),
+        query<{
+          languages: string;
+          prompts: string;
+          entries: string;
+          users: string;
+        }>(`
+          SELECT
+            (SELECT COUNT(*) FROM languages) AS languages,
+            (SELECT COUNT(*) FROM prompt_items) AS prompts,
+            (SELECT COUNT(*) FROM translation_entries) AS entries,
+            (SELECT COUNT(*) FROM "user") AS users
+        `),
+      ]);
+      const installed = new Set(extRes.rows.map((r) => r.extname));
+      pgCheck = {
+        status: "ok",
+        latencyMs: Date.now() - pgStart,
+        version: verRes.rows[0]?.version?.split(",")[0] ?? "PostgreSQL",
+        extensions: {
+          pgcrypto: installed.has("pgcrypto"),
+          vector: installed.has("vector"),
+          pg_trgm: installed.has("pg_trgm"),
+        },
+        counts: {
+          languages: Number(countRes.rows[0]?.languages ?? 0),
+          prompts: Number(countRes.rows[0]?.prompts ?? 0),
+          entries: Number(countRes.rows[0]?.entries ?? 0),
+          users: Number(countRes.rows[0]?.users ?? 0),
+        },
+      };
+    } catch (err) {
+      pgCheck = {
+        status: "error",
+        latencyMs: Date.now() - pgStart,
+        extensions: { pgcrypto: false, vector: false, pg_trgm: false },
+        error: (err as Error).message,
+      };
+    }
+
+    // 3. Redis Cache
+    const redisPing = await pingRedis();
+    const redisCheck = {
+      status: redisPing.connected ? ("ok" as const) : ("warn" as const),
+      latencyMs: redisPing.latencyMs,
+      detail: redisPing.detail,
+    };
+
+    // 4. AI Embedding (pgvector)
+    let aiEmbedCheck: {
+      status: "ok" | "warn" | "error";
+      provider: string;
+      model: string;
+      latencyMs: number | null;
+      dimensions?: number;
+      detail: string;
+    };
+    if (!aiSettings.embeddingApiKey) {
+      aiEmbedCheck = {
+        status: "warn",
+        provider: aiSettings.embeddingProvider,
+        model: aiSettings.embeddingModel,
+        latencyMs: null,
+        detail: "API Key Embedding belum diatur (isi di Pengaturan AI atau .env).",
+      };
+    } else {
+      const embStart = Date.now();
+      try {
+        const vec = await generateEmbedding("uji koneksi embedding sencarang");
+        aiEmbedCheck = {
+          status: vec && vec.length === env.EMBEDDING_DIMENSIONS ? "ok" : "warn",
+          provider: aiSettings.embeddingProvider,
+          model: aiSettings.embeddingModel,
+          latencyMs: Date.now() - embStart,
+          dimensions: vec?.length ?? 0,
+          detail: `Berhasil membuat vektor (${vec?.length ?? 0} dimensi, target ${env.EMBEDDING_DIMENSIONS})`,
+        };
+      } catch (err) {
+        aiEmbedCheck = {
+          status: "error",
+          provider: aiSettings.embeddingProvider,
+          model: aiSettings.embeddingModel,
+          latencyMs: Date.now() - embStart,
+          detail: (err as Error).message,
+        };
+      }
+    }
+
+    // 5. AI Generatif (Penerjemah RAG)
+    let aiGenCheck: {
+      status: "ok" | "warn" | "error";
+      provider: string;
+      model: string;
+      latencyMs: number | null;
+      detail: string;
+    };
+    if (!aiSettings.generationApiKey) {
+      aiGenCheck = {
+        status: "warn",
+        provider: aiSettings.generationProvider,
+        model: aiSettings.generationModel,
+        latencyMs: null,
+        detail: "API Key Generatif belum diatur (isi di Pengaturan AI atau .env).",
+      };
+    } else {
+      const genStart = Date.now();
+      try {
+        const reply = await pingGeminiGeneration();
+        aiGenCheck = {
+          status: "ok",
+          provider: aiSettings.generationProvider,
+          model: aiSettings.generationModel,
+          latencyMs: Date.now() - genStart,
+          detail: `Respons model: "${reply}"`,
+        };
+      } catch (err) {
+        aiGenCheck = {
+          status: "error",
+          provider: aiSettings.generationProvider,
+          model: aiSettings.generationModel,
+          latencyMs: Date.now() - genStart,
+          detail: (err as Error).message,
+        };
+      }
+    }
+
+    res.json({
+      data: {
+        checkedAt: new Date().toISOString(),
+        server: serverCheck,
+        postgres: pgCheck,
+        redis: redisCheck,
+        aiEmbedding: aiEmbedCheck,
+        aiGeneration: aiGenCheck,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});

@@ -1,0 +1,142 @@
+import { GoogleGenAI } from "@google/genai";
+import { env } from "../config/env.js";
+import { getAiSettings } from "./settings.service.js";
+
+/**
+ * Helper pemanggil API OpenAI-compatible (`/chat/completions` & `/embeddings`)
+ * untuk OpenRouter, DeepSeek, Groq, Ollama, atau endpoint custom lainnya.
+ */
+async function callOpenAiCompatible<T>(params: {
+  baseUrl: string;
+  path: string;
+  apiKey: string;
+  body: Record<string, unknown>;
+}): Promise<T> {
+  const url = `${params.baseUrl.replace(/\/+$/, "")}${params.path}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${params.apiKey}`,
+    },
+    body: JSON.stringify(params.body),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`HTTP ${res.status}: ${errText.slice(0, 300)}`);
+  }
+  return (await res.json()) as T;
+}
+
+/**
+ * Membuat vektor embedding teks secara abstrak sesuai provider aktif (`gemini` atau `openai_compatible`).
+ */
+export async function generateEmbedding(text: string): Promise<number[] | null> {
+  const settings = await getAiSettings();
+  if (!settings.embeddingApiKey) return null;
+
+  if (settings.embeddingProvider === "gemini") {
+    const ai = new GoogleGenAI({ apiKey: settings.embeddingApiKey });
+    const response = await ai.models.embedContent({
+      model: settings.embeddingModel,
+      contents: text,
+      config: { outputDimensionality: env.EMBEDDING_DIMENSIONS },
+    });
+    return response.embeddings?.[0]?.values ?? null;
+  }
+
+  const data = await callOpenAiCompatible<{ data?: Array<{ embedding?: number[] }> }>({
+    baseUrl: settings.embeddingBaseUrl,
+    path: "/embeddings",
+    apiKey: settings.embeddingApiKey,
+    body: {
+      model: settings.embeddingModel,
+      input: text,
+      dimensions: env.EMBEDDING_DIMENSIONS,
+    },
+  });
+  return data.data?.[0]?.embedding ?? null;
+}
+
+/**
+ * Menjalankan permintaan teks ke provider generatif aktif (`gemini`, `openrouter`, `deepseek`, `openai_compatible`).
+ */
+async function runGeneration(prompt: string): Promise<string | null> {
+  const settings = await getAiSettings();
+  if (!settings.generationApiKey) return null;
+
+  if (settings.generationProvider === "gemini") {
+    const ai = new GoogleGenAI({ apiKey: settings.generationApiKey });
+    const response = await ai.models.generateContent({
+      model: settings.generationModel,
+      contents: prompt,
+    });
+    return response.text?.trim() || null;
+  }
+
+  const data = await callOpenAiCompatible<{
+    choices?: Array<{ message?: { content?: string } }>;
+  }>({
+    baseUrl: settings.generationBaseUrl,
+    path: "/chat/completions",
+    apiKey: settings.generationApiKey,
+    body: {
+      model: settings.generationModel,
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.2,
+    },
+  });
+  return data.choices?.[0]?.message?.content?.trim() || null;
+}
+
+/**
+ * Menghasilkan terjemahan dengan grounding ketat pada konteks RAG.
+ */
+export async function generateGroundedTranslation(params: {
+  text: string;
+  sourceLangName: string;
+  targetLangName: string;
+  references: Array<{
+    sourceText: string;
+    targetText: string;
+    dialect: string | null;
+    similarity: number;
+  }>;
+}): Promise<string> {
+  const contextLines = params.references
+    .map(
+      (r, idx) =>
+        `${idx + 1}. "${r.sourceText}" => "${r.targetText}"${r.dialect ? ` (dialek: ${r.dialect})` : ""} [kemiripan: ${(r.similarity * 100).toFixed(1)}%]`
+    )
+    .join("\n");
+
+  const prompt = [
+    `Anda adalah asisten penerjemah pelestarian bahasa daerah (${params.sourceLangName} -> ${params.targetLangName}).`,
+    "ATURAN KETAT:",
+    "1. Gunakan HANYA rujukan korpus terverifikasi di bawah ini sebagai dasar penerjemahan.",
+    "2. Jangan mengarang kosakata yang tidak didukung oleh rujukan.",
+    "3. Jika rujukan tidak cukup untuk menerjemahkan secara akurat, nyatakan dengan jujur bagian mana yang belum tersedia di korpus.",
+    "",
+    "RUJUKAN TERVERIFIKASI:",
+    contextLines,
+    "",
+    `TEKS YANG DITERJEMAHKAN (${params.sourceLangName}):`,
+    params.text,
+    "",
+    `Berikan hasil terjemahan ringkas dalam ${params.targetLangName}:`,
+  ].join("\n");
+
+  const reply = await runGeneration(prompt);
+  return (
+    reply ??
+    "[Layanan AI belum dikonfigurasi — menampilkan rujukan terdekat dari kamus saja.]"
+  );
+}
+
+/**
+ * Uji singkat koneksi model generatif aktif (khusus diagnostik Super Admin).
+ */
+export async function pingGeminiGeneration(): Promise<string | null> {
+  return runGeneration("Balas tepat satu kata: OK");
+}

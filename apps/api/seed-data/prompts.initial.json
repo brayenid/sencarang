@@ -1,0 +1,1802 @@
+[
+  {
+    "source_text": "Halo",
+    "unit_type": "word",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 100,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Selamat pagi",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 100,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Selamat siang",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 98,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Selamat sore",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 98,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Selamat malam",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 98,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Apa kabar?",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 100,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kabar baik",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Terima kasih",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 100,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Terima kasih banyak",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sama-sama",
+    "unit_type": "word",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Maaf",
+    "unit_type": "word",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 98,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Permisi",
+    "unit_type": "word",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tolong",
+    "unit_type": "word",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 98,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sampai jumpa",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Selamat datang",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 96,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Siapa namamu?",
+    "unit_type": "sentence",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 96,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Nama saya...",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Dari mana asalmu?",
+    "unit_type": "sentence",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Mau ke mana?",
+    "unit_type": "sentence",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Silakan masuk",
+    "unit_type": "phrase",
+    "category": "sapaan",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Ayah",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Ibu",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kakak",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Adik",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kakek",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Nenek",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Anak",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Cucu",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 85,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Suami",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Istri",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Paman",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Bibi",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sepupu",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 80,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Mertua",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 80,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Menantu",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 78,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Keluarga",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Teman",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tetangga",
+    "unit_type": "word",
+    "category": "keluarga",
+    "difficulty": "basic",
+    "priority": 85,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Orang tua saya tinggal di kampung",
+    "unit_type": "sentence",
+    "category": "keluarga",
+    "difficulty": "intermediate",
+    "priority": 75,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kami sekeluarga berkumpul di rumah",
+    "unit_type": "sentence",
+    "category": "keluarga",
+    "difficulty": "intermediate",
+    "priority": 75,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Air",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 96,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Api",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 96,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tanah",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Angin",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Hujan",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Matahari",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Bulan",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Bintang",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Langit",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Awan",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 85,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sungai",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Hutan",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Gunung",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Pohon",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Daun",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Bunga",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Batu",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Ikan",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Burung",
+    "unit_type": "word",
+    "category": "alam",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Air sungai ini sangat jernih",
+    "unit_type": "sentence",
+    "category": "alam",
+    "difficulty": "intermediate",
+    "priority": 76,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kepala",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Rambut",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Mata",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Telinga",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Hidung",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Mulut",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Gigi",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Lidah",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Leher",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 82,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tangan",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Jari",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kaki",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Perut",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Punggung",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 82,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Dada",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 82,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Hati",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Darah",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kulit",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tulang",
+    "unit_type": "word",
+    "category": "tubuh",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kepala saya terasa pusing",
+    "unit_type": "sentence",
+    "category": "tubuh",
+    "difficulty": "intermediate",
+    "priority": 74,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Nasi",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Beras",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Padi",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sayur",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Daging",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Telur",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Garam",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Gula",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Cabai",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Buah",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Pisang",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Singkong",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Air minum",
+    "unit_type": "phrase",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Lapar",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Haus",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kenyang",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Enak",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Pedas",
+    "unit_type": "word",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Mari makan bersama",
+    "unit_type": "sentence",
+    "category": "makanan",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Makanan ini sangat enak",
+    "unit_type": "sentence",
+    "category": "makanan",
+    "difficulty": "intermediate",
+    "priority": 80,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Makan",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 98,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Minum",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 98,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tidur",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 96,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Bangun",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Berjalan",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Berlari",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Duduk",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Berdiri",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Bekerja",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Belajar",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Berbicara",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Mendengar",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Melihat",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Memasak",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Mandi",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Menanam",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Memancing",
+    "unit_type": "word",
+    "category": "aktivitas",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Saya mau pergi ke ladang",
+    "unit_type": "sentence",
+    "category": "aktivitas",
+    "difficulty": "intermediate",
+    "priority": 82,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Dia sedang memasak di dapur",
+    "unit_type": "sentence",
+    "category": "aktivitas",
+    "difficulty": "intermediate",
+    "priority": 78,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kami pulang sebelum gelap",
+    "unit_type": "sentence",
+    "category": "aktivitas",
+    "difficulty": "intermediate",
+    "priority": 76,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Senang",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sedih",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Marah",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Takut",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Malu",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Lelah",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sakit",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sehat",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Besar",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kecil",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Panjang",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Pendek",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Jauh",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Dekat",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Panas",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Dingin",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Baru",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Lama",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Baik",
+    "unit_type": "word",
+    "category": "emosi_sifat",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Saya sangat senang bertemu denganmu",
+    "unit_type": "sentence",
+    "category": "emosi_sifat",
+    "difficulty": "intermediate",
+    "priority": 78,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Satu",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Dua",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tiga",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Empat",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Lima",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Enam",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tujuh",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Delapan",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sembilan",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sepuluh",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Hari ini",
+    "unit_type": "phrase",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Besok",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kemarin",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Pagi",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Siang",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sore",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Malam",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sekarang",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Nanti",
+    "unit_type": "word",
+    "category": "waktu_angka",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Besok pagi kita berangkat bersama",
+    "unit_type": "sentence",
+    "category": "waktu_angka",
+    "difficulty": "intermediate",
+    "priority": 76,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Rumah",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 95,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Pintu",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Jendela",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Atap",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Lantai",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Dapur",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kamar",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tikar",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Piring",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Gelas",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Sendok",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Pisau",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Parang",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Perahu",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Baju",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Celana",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Jalan",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Jembatan",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Pasar",
+    "unit_type": "word",
+    "category": "rumah_benda",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Rumah kami berada di tepi sungai",
+    "unit_type": "sentence",
+    "category": "rumah_benda",
+    "difficulty": "intermediate",
+    "priority": 76,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kampung",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 94,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Adat",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Upacara",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "intermediate",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tarian",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 84,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Lagu",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Cerita",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Gotong royong",
+    "unit_type": "phrase",
+    "category": "budaya_sosial",
+    "difficulty": "intermediate",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tamu",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Pemimpin",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "intermediate",
+    "priority": 82,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tetua adat",
+    "unit_type": "phrase",
+    "category": "budaya_sosial",
+    "difficulty": "intermediate",
+    "priority": 86,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Ladang",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 92,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Panen",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Anyaman",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "intermediate",
+    "priority": 82,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Rotan",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Bambu",
+    "unit_type": "word",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 88,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Bahasa daerah",
+    "unit_type": "phrase",
+    "category": "budaya_sosial",
+    "difficulty": "basic",
+    "priority": 90,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Mari kita jaga bahasa daerah kita",
+    "unit_type": "sentence",
+    "category": "budaya_sosial",
+    "difficulty": "intermediate",
+    "priority": 85,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Anak-anak perlu belajar bahasa leluhur",
+    "unit_type": "sentence",
+    "category": "budaya_sosial",
+    "difficulty": "advanced",
+    "priority": 80,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Kami menghormati tamu yang datang",
+    "unit_type": "sentence",
+    "category": "budaya_sosial",
+    "difficulty": "intermediate",
+    "priority": 80,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  },
+  {
+    "source_text": "Tradisi ini diwariskan turun-temurun",
+    "unit_type": "sentence",
+    "category": "budaya_sosial",
+    "difficulty": "advanced",
+    "priority": 78,
+    "max_responses_per_lang": 5,
+    "source_batch": "initial_seed_v1"
+  }
+]

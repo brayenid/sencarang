@@ -1,0 +1,24 @@
+{
+  "name": "dayak-translate-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Platform pelestarian dan penerjemahan bahasa daerah berbasis komunitas (fokus awal: Dayak Tunjung -> Bahasa Indonesia).",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"@dayak/api\" --filter \"@dayak/web\" dev",
+    "dev:api": "pnpm --filter @dayak/api dev",
+    "dev:web": "pnpm --filter @dayak/web dev",
+    "build": "pnpm --filter @dayak/shared build && pnpm --filter @dayak/api build && pnpm --filter @dayak/web build",
+    "typecheck": "pnpm -r typecheck",
+    "db:migrate": "pnpm --filter @dayak/api db:migrate",
+    "db:seed": "pnpm --filter @dayak/api db:seed",
+    "db:seed:kamus": "pnpm --filter @dayak/api db:seed:kamus",
+    "scrape:kamus": "pnpm --filter @dayak/api scrape:kamus",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

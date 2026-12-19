@@ -1,0 +1,199 @@
+import { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { Search } from "lucide-react";
+import type { LanguageItem, PaginatedResponse, UnitType } from "@dayak/shared";
+import { useCurrentUser } from "@/lib/use-current-user";
+import { apiFetch } from "@/lib/api";
+import { formatUnitType } from "@/lib/labels";
+import { Button } from "@/components/ui/button";
+import { Alert, Badge, Input } from "@/components/ui/primitives";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+
+interface DictionaryEntry {
+  id: string;
+  source_lang: string;
+  target_lang: string;
+  unit_type: UnitType;
+  dialect: string | null;
+  source_text: string;
+  target_text: string;
+  contributor_note: string | null;
+}
+
+const ALPHABETS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const PAGE_SIZE = 20;
+
+/**
+ * Halaman Kamus Leksikal Dashboard (`/dashboard/dictionary`).
+ * Menampilkan entri terverifikasi (`verified`) dalam bentuk tabel reusable dengan filter & Load More.
+ */
+export function DictionaryPage() {
+  const { user, loading: authLoading } = useCurrentUser();
+  const [languages, setLanguages] = useState<LanguageItem[]>([]);
+  const [selectedLang, setSelectedLang] = useState<string>("tunjung");
+  const [letter, setLetter] = useState<string>("all");
+  const [unitType, setUnitType] = useState<string>("all");
+  const [search, setSearch] = useState<string>("");
+
+  const [entries, setEntries] = useState<DictionaryEntry[]>([]);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const canAccess = user && (user.role === "sudo" || user.role === "admin" || user.role === "curator");
+
+  useEffect(() => {
+    apiFetch<{ data: LanguageItem[] }>("/api/languages?active=true")
+      .then((res) => {
+        setLanguages(res.data);
+        const def = res.data.find((l) => l.is_default_contribute) ?? res.data[0];
+        if (def) setSelectedLang(def.code);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function loadDictionary(append = false) {
+    setLoading(true);
+    setError(null);
+    try {
+      const offset = append ? entries.length : 0;
+      const qs = new URLSearchParams({
+        lang: selectedLang,
+        letter,
+        unitType,
+        limit: String(PAGE_SIZE),
+        offset: String(offset),
+        ...(search.trim() ? { search: search.trim() } : {}),
+      });
+      const res = await apiFetch<PaginatedResponse<DictionaryEntry>>(`/api/dictionary?${qs}`);
+      setEntries((prev) => (append ? [...prev, ...res.data] : res.data));
+      setTotal(res.total);
+      setHasMore(res.hasMore);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (canAccess) {
+      loadDictionary(false);
+    }
+  }, [canAccess, selectedLang, letter, unitType]);
+
+  if (authLoading) {
+    return <p className="py-12 text-center text-sm text-muted-foreground">Memuat kamus...</p>;
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (!canAccess) return <Navigate to="/dashboard" replace />;
+
+  const columns: DataTableColumn<DictionaryEntry>[] = [
+    {
+      key: "source_text",
+      header: "Kata / Padanan Daerah",
+      render: (e) => (
+        <div>
+          <p className="font-medium text-foreground">{e.source_text}</p>
+          {e.dialect && <p className="text-xs text-muted-foreground">Dialek: {e.dialect}</p>}
+        </div>
+      ),
+    },
+    {
+      key: "target_text",
+      header: "Bahasa Indonesia",
+      render: (e) => (
+        <div>
+          <p className="text-foreground">{e.target_text}</p>
+          {e.contributor_note && (
+            <p className="line-clamp-1 text-xs text-muted-foreground">{e.contributor_note}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "unit_type",
+      header: "Jenis",
+      render: (e) => <Badge variant="outline">{formatUnitType(e.unit_type || "word")}</Badge>,
+    },
+    {
+      key: "lang",
+      header: "Bahasa",
+      render: (e) => <Badge variant="secondary">{e.source_lang}</Badge>,
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-xl font-normal tracking-tight">Kamus</h1>
+        <p className="text-sm text-muted-foreground">
+          Daftar kosakata dan padanan bahasa yang siap digunakan, diurutkan A - Z.
+        </p>
+      </div>
+
+      {error && <Alert variant="destructive">{error}</Alert>}
+
+      <DataTable
+        columns={columns}
+        data={entries}
+        rowKey={(e) => e.id}
+        total={total}
+        hasMore={hasMore}
+        loading={loading && entries.length === 0}
+        loadingMore={loading && entries.length > 0}
+        onLoadMore={() => loadDictionary(true)}
+        emptyMessage="Belum ada entri terverifikasi yang sesuai filter."
+        toolbar={
+          <>
+            <Input
+              placeholder="Cari kata daerah / Indonesia..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-56"
+            />
+            {languages.length > 0 && (
+              <select
+                value={selectedLang}
+                onChange={(e) => setSelectedLang(e.target.value)}
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                {languages.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              value={letter}
+              onChange={(e) => setLetter(e.target.value)}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="all">Semua Abjad</option>
+              {ALPHABETS.map((ch) => (
+                <option key={ch} value={ch.toLowerCase()}>
+                  Huruf {ch}
+                </option>
+              ))}
+            </select>
+            <select
+              value={unitType}
+              onChange={(e) => setUnitType(e.target.value)}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="all">Semua Jenis</option>
+              <option value="word">Kata</option>
+              <option value="phrase">Frasa</option>
+              <option value="sentence">Kalimat</option>
+            </select>
+            <Button size="sm" variant="outline" onClick={() => loadDictionary(false)}>
+              <Search className="h-4 w-4" />
+            </Button>
+          </>
+        }
+      />
+    </div>
+  );
+}
