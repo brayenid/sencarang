@@ -62,11 +62,20 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
     apiFetch<{ data: LanguageItem[] }>("/api/languages?active=true")
       .then((res) => {
         setLanguages(res.data);
-        const def = res.data.find((l) => l.is_default_contribute) ?? res.data[0];
-        if (def) setRegionalLang(def.code);
+        const saved = localStorage.getItem("sencarang-translate-lang");
+        if (saved && res.data.some((l) => l.code === saved)) {
+          setRegionalLang(saved);
+        } else {
+          const def = res.data.find((l) => l.is_default_contribute) ?? res.data[0];
+          if (def) setRegionalLang(def.code);
+        }
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem("sencarang-translate-lang", regionalLang);
+  }, [regionalLang]);
 
   if (authLoading) {
     return <p className="py-12 text-center text-sm text-muted-foreground">Memeriksa akun...</p>;
@@ -93,10 +102,6 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
   const toLabel = isReverse ? activeLangName : "Bahasa Indonesia";
   const sourceLang = isReverse ? "id" : regionalLang;
   const targetLang = isReverse ? regionalLang : "id";
-
-  useEffect(() => {
-    localStorage.setItem("sencarang-translate-lang", regionalLang);
-  }, [regionalLang]);
 
   function handleSwapDirection() {
     setIsReverse((prev) => {
