@@ -282,6 +282,36 @@ export function SystemTestPage() {
           Klik &ldquo;Periksa Ulang&rdquo; untuk memulai pemeriksaan.
         </div>
       )}
+
+      {/* Catatan Akun Infrastruktur (Khusus Super Admin) */}
+      <Card className="space-y-3 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 font-medium">
+            <Server className="h-4 w-4 text-primary" />
+            <span>Catatan Akun Infrastruktur</span>
+          </div>
+          <Badge variant="outline" className="text-[11px]">
+            Khusus Super Admin
+          </Badge>
+        </div>
+        <dl className="grid gap-3 text-xs sm:grid-cols-3">
+          <div className="rounded-lg border bg-muted/20 p-3">
+            <dt className="text-muted-foreground">Neon (Database)</dt>
+            <dd className="mt-1 font-medium text-foreground">bfenomenal@gmail.com</dd>
+            <dd className="mt-0.5 text-[11px] text-muted-foreground">Login via OAuth</dd>
+          </div>
+          <div className="rounded-lg border bg-muted/20 p-3">
+            <dt className="text-muted-foreground">Vercel (Hosting Web &amp; API)</dt>
+            <dd className="mt-1 font-medium text-foreground">bisajadi119@gmail.com</dd>
+            <dd className="mt-0.5 text-[11px] text-muted-foreground">Akun utama deploy</dd>
+          </div>
+          <div className="rounded-lg border bg-muted/20 p-3">
+            <dt className="text-muted-foreground">Sumopod (Domain)</dt>
+            <dd className="mt-1 font-medium text-foreground">bfenomenal@gmail.com</dd>
+            <dd className="mt-0.5 text-[11px] text-muted-foreground">Login via OAuth</dd>
+          </div>
+        </dl>
+      </Card>
     </div>
   );
 }
