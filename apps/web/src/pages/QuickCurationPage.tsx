@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { ArrowLeft, Check, CheckCheck, Loader2, RotateCcw, Search, Send, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Loader2, Pencil, RotateCcw, Send, X } from "lucide-react";
 import type { PaginatedResponse, TranslationEntry } from "@dayak/shared";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { apiFetch } from "@/lib/api";
 import { formatUnitType } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
-import { Alert, Badge, Input } from "@/components/ui/primitives";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Modal } from "@/components/ui/modal";
+import { Alert, Badge, Input, Label, Textarea } from "@/components/ui/primitives";
+import { toast } from "@/components/ui/toast";
 
 type Decision = "verified" | "rejected";
 
@@ -19,42 +22,58 @@ export function QuickCurationPage() {
   const { user, loading: authLoading } = useCurrentUser();
   const [items, setItems] = useState<TranslationEntry[]>([]);
   const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"newest" | "az" | "za">("az");
   const [batchSize, setBatchSize] = useState(50);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editingItem, setEditingItem] = useState<TranslationEntry | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const canAccess = user && (user.role === "sudo" || user.role === "admin" || user.role === "curator");
 
-  async function loadBatch() {
-    setLoading(true);
+  async function loadBatch(append = false) {
+    if (append) setLoadingMore(true);
+    else setLoading(true);
     setError(null);
     try {
+      const offset = append ? items.length : 0;
       const qs = new URLSearchParams({
         status: "pending",
         sort,
         limit: String(batchSize),
-        offset: "0",
+        offset: String(offset),
         ...(search.trim() ? { search: search.trim() } : {}),
       });
       const res = await apiFetch<PaginatedResponse<TranslationEntry>>(`/api/curation?${qs}`);
-      setItems(res.data);
+      if (append) {
+        setItems((prev) => {
+          const seen = new Set(prev.map((x) => x.id));
+          const fresh = res.data.filter((x) => !seen.has(x.id));
+          return [...prev, ...fresh];
+        });
+      } else {
+        setItems(res.data);
+        setDecisions({});
+      }
       setTotal(res.total);
-      setDecisions({});
+      setHasMore(res.hasMore);
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setLoading(false);
+      if (append) setLoadingMore(false);
+      else setLoading(false);
     }
   }
 
   useEffect(() => {
     if (canAccess) {
-      loadBatch();
+      loadBatch(false);
     }
   }, [canAccess, sort, batchSize]);
 
@@ -98,11 +117,48 @@ export function QuickCurationPage() {
       setNotice(
         `Berhasil menyimpan ${res.data.updatedCount} keputusan (${verifiedCount} disetujui, ${rejectedCount} ditolak).`
       );
-      await loadBatch();
+      await loadBatch(false);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingItem) return;
+    setSavingEdit(true);
+    try {
+      await apiFetch(`/api/curation/${editingItem.id}/edit`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          sourceText: editingItem.source_text,
+          targetText: editingItem.target_text,
+          dialect: editingItem.dialect ?? "",
+          contributorNote: editingItem.contributor_note ?? "",
+        }),
+      });
+      // Perbarui baris secara lokal tanpa mereset pilihan Setujui/Tolak
+      setItems((prev) =>
+        prev.map((it) =>
+          it.id === editingItem.id
+            ? {
+                ...it,
+                source_text: editingItem.source_text,
+                target_text: editingItem.target_text,
+                dialect: editingItem.dialect,
+                contributor_note: editingItem.contributor_note,
+              }
+            : it
+        )
+      );
+      setEditingItem(null);
+      toast.success("Entri berhasil diperbarui.");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -143,17 +199,18 @@ export function QuickCurationPage() {
       {error && <Alert variant="destructive">{error}</Alert>}
 
       {/* Toolbar Filter & Tandai Semua */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            placeholder="Cari kata..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-9 w-48"
-          />
-          <Button size="sm" variant="outline" onClick={loadBatch}>
-            <Search className="h-4 w-4" />
-          </Button>
+      <div className="space-y-2">
+        <FilterBar
+          searchValue={search}
+          onSearchChange={setSearch}
+          onSearchSubmit={() => loadBatch(false)}
+          searchPlaceholder="Cari kata..."
+          activeFilterCount={(sort !== "az" ? 1 : 0) + (batchSize !== 50 ? 1 : 0)}
+          onResetFilters={() => {
+            setSort("az");
+            setBatchSize(50);
+          }}
+        >
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as "newest" | "az" | "za")}
@@ -172,7 +229,7 @@ export function QuickCurationPage() {
             <option value={50}>50 baris</option>
             <option value={100}>100 baris</option>
           </select>
-        </div>
+        </FilterBar>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -188,7 +245,7 @@ export function QuickCurationPage() {
           {markedEntries.length > 0 && (
             <Button type="button" size="sm" variant="ghost" onClick={() => setDecisions({})}>
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset
+              Reset Pilihan
             </Button>
           )}
         </div>
@@ -256,31 +313,44 @@ export function QuickCurationPage() {
                         <Badge variant="outline">{formatUnitType(item.unit_type || "word")}</Badge>
                       </td>
                       <td className="px-4 py-2.5 text-right">
-                        <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
-                          <button
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
                             type="button"
-                            onClick={() => toggleDecision(item.id, "verified")}
-                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                              chosen === "verified"
-                                ? "bg-emerald-600 text-white shadow-sm"
-                                : "text-muted-foreground hover:text-foreground"
-                            }`}
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                            onClick={() => setEditingItem({ ...item })}
+                            title="Edit entri"
+                            aria-label="Edit entri"
                           >
-                            <Check className="h-3.5 w-3.5" />
-                            Setujui
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleDecision(item.id, "rejected")}
-                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                              chosen === "rejected"
-                                ? "bg-rose-600 text-white shadow-sm"
-                                : "text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            <X className="h-3.5 w-3.5" />
-                            Tolak
-                          </button>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleDecision(item.id, "verified")}
+                              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                                chosen === "verified"
+                                  ? "bg-emerald-600 text-white shadow-sm"
+                                  : "text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              Setujui
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleDecision(item.id, "rejected")}
+                              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                                chosen === "rejected"
+                                  ? "bg-rose-600 text-white shadow-sm"
+                                  : "text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              <X className="h-3.5 w-3.5" />
+                              Tolak
+                            </button>
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -290,7 +360,92 @@ export function QuickCurationPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Footer Load More (tanpa mereset state keputusan yang sudah dipilih) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-4 py-3 text-xs text-muted-foreground">
+          <span className="tabular-nums">
+            Menampilkan <strong className="text-foreground">{items.length}</strong> dari{" "}
+            <strong className="text-foreground">{total}</strong> entri menunggu
+          </span>
+          {hasMore && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={loadingMore}
+              onClick={() => loadBatch(true)}
+              className="h-8 rounded-lg px-3 text-xs"
+            >
+              {loadingMore ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Memuat...
+                </>
+              ) : (
+                "Muat Lebih Banyak"
+              )}
+            </Button>
+          )}
+        </div>
       </div>
+
+      {/* Modal Edit Entri (tidak mengganggu state pilihan Setujui/Tolak) */}
+      <Modal
+        open={Boolean(editingItem)}
+        title="Edit Entri Kurasi"
+        onClose={() => setEditingItem(null)}
+      >
+        {editingItem && (
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="qc-edit-source">Padanan Bahasa Daerah</Label>
+              <Input
+                id="qc-edit-source"
+                required
+                value={editingItem.source_text}
+                onChange={(e) => setEditingItem({ ...editingItem, source_text: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="qc-edit-target">Arti Bahasa Indonesia</Label>
+              <Input
+                id="qc-edit-target"
+                required
+                value={editingItem.target_text}
+                onChange={(e) => setEditingItem({ ...editingItem, target_text: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="qc-edit-dialect">Dialek (Opsional)</Label>
+              <Input
+                id="qc-edit-dialect"
+                value={editingItem.dialect ?? ""}
+                onChange={(e) => setEditingItem({ ...editingItem, dialect: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="qc-edit-note">Catatan (Opsional)</Label>
+              <Textarea
+                id="qc-edit-note"
+                rows={3}
+                value={editingItem.contributor_note ?? ""}
+                onChange={(e) =>
+                  setEditingItem({ ...editingItem, contributor_note: e.target.value })
+                }
+                className="resize-y text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setEditingItem(null)}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={savingEdit}>
+                {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }
