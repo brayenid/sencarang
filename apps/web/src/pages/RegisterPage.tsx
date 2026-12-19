@@ -69,6 +69,7 @@ export function RegisterPage() {
       const { data, error: ssoError } = await authClient.signIn.social({
         provider: "google",
         callbackURL,
+        errorCallbackURL: callbackURL,
         disableRedirect: true,
       });
       return {

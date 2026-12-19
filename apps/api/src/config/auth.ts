@@ -42,6 +42,7 @@ export const auth = betterAuth({
     accountLinking: {
       enabled: true,
       trustedProviders: ["google"],
+      allowDifferentEmails: true,
     },
   },
   ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET

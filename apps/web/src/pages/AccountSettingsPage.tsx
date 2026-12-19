@@ -124,6 +124,7 @@ export function AccountSettingsPage() {
       const { data, error: linkErr } = await authClient.linkSocial({
         provider: "google",
         callbackURL,
+        errorCallbackURL: callbackURL,
         disableRedirect: true,
       });
       return {
