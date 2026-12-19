@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { CheckCircle2, KeyRound, Link2, Unlink, User } from "lucide-react";
+import { CheckCircle2, Info, KeyRound, Link2, Unlink, User } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { apiFetch } from "@/lib/api";
 import { useCurrentUser } from "@/lib/use-current-user";
@@ -227,10 +227,13 @@ export function AccountSettingsPage() {
         </div>
 
         {!account?.hasPassword && (
-          <p className="text-xs text-muted-foreground">
-            Akun Anda belum memiliki kata sandi lokal. Buat kata sandi agar tetap bisa masuk dengan
-            email meski tautan Google dilepas.
-          </p>
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Akun Anda belum memiliki kata sandi lokal. Buat kata sandi agar tetap bisa masuk
+              dengan email meski tautan Google dilepas.
+            </span>
+          </div>
         )}
 
         <form onSubmit={handleSavePassword} className="space-y-4">
