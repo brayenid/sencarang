@@ -382,6 +382,62 @@ apiRouter.get("/contributors/:id/contributions", requireAuth, requireRole("sudo"
 // --- Manajemen Pengguna & Role + Export Korpus (`sudo` & `admin`, dengan proteksi akun `sudo`) ---
 apiRouter.get("/users", requireAuth, requireRole("sudo", "admin"), dashboardController.listUsersHandler);
 apiRouter.post("/users", requireAuth, requireRole("sudo", "admin"), dashboardController.createUserHandler);
+apiRouter.patch("/users/:id", requireAuth, requireRole("sudo", "admin"), async (req, res, next) => {
+  try {
+    const authReq = req as import("../middleware/auth.middleware.js").AuthenticatedRequest;
+    const targetId = String(req.params.id);
+    const { name, email } = req.body as { name?: string; email?: string };
+
+    const targetRes = await query<{ id: string; role: string; email: string }>(
+      `SELECT "id", "role", "email" FROM "user" WHERE "id" = $1`,
+      [targetId]
+    );
+    const target = targetRes.rows[0];
+    if (!target) {
+      res.status(404).json({ error: "NOT_FOUND", message: "Pengguna tidak ditemukan." });
+      return;
+    }
+
+    if (target.role === "sudo" && authReq.user!.role !== "sudo") {
+      res.status(403).json({
+        error: "FORBIDDEN",
+        message: "Hanya Super Admin (sudo) yang dapat mengubah akun sudo.",
+      });
+      return;
+    }
+
+    const cleanName = typeof name === "string" ? name.trim() : "";
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+
+    if (!cleanName) {
+      res.status(400).json({ error: "INVALID_NAME", message: "Nama wajib diisi." });
+      return;
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      res.status(400).json({ error: "INVALID_EMAIL", message: "Format email tidak valid." });
+      return;
+    }
+
+    if (cleanEmail !== target.email.toLowerCase()) {
+      const dup = await query<{ id: string }>(
+        `SELECT "id" FROM "user" WHERE LOWER("email") = $1 AND "id" <> $2 LIMIT 1`,
+        [cleanEmail, targetId]
+      );
+      if (dup.rows.length > 0) {
+        res.status(409).json({ error: "EMAIL_EXISTS", message: "Email sudah digunakan pengguna lain." });
+        return;
+      }
+    }
+
+    const updated = await query<{ id: string; name: string; email: string; role: string }>(
+      `UPDATE "user" SET "name" = $1, "email" = $2, "updatedAt" = NOW() WHERE "id" = $3 RETURNING "id", "name", "email", "role"`,
+      [cleanName, cleanEmail, targetId]
+    );
+    res.json({ data: updated.rows[0] });
+  } catch (err) {
+    next(err);
+  }
+});
 apiRouter.patch("/users/:id/role", requireAuth, requireRole("sudo", "admin"), dashboardController.updateUserRoleHandler);
 apiRouter.delete("/users/:id", requireAuth, requireRole("sudo", "admin"), dashboardController.deleteUserHandler);
 apiRouter.get("/export/corpus", requireAuth, requireRole("sudo", "admin"), dashboardController.exportCorpusHandler);

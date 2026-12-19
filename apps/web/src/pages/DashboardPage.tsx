@@ -135,6 +135,8 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
   const [editingPrompt, setEditingPrompt] = useState<PromptItem | null>(null);
   const [editingEntry, setEditingEntry] = useState<TranslationEntry | null>(null);
   const [editingLang, setEditingLang] = useState<LanguageItem | null>(null);
+  const [editingUser, setEditingUser] = useState<UserRecord | null>(null);
+  const [savingUserEdit, setSavingUserEdit] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
     type: "prompt" | "entry" | "own-entry" | "language" | "user";
     id: string;
@@ -842,6 +844,14 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
               <option value="admin">admin</option>
               {isSudo && <option value="sudo">sudo</option>}
             </select>
+            <Button
+              size="sm"
+              variant="ghost"
+              title="Ubah nama atau email"
+              onClick={() => setEditingUser({ ...u })}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
             {u.id !== user.id && (
               <Button
                 size="sm"
@@ -1566,6 +1576,74 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
             <Button type="submit">Buat Akun</Button>
           </div>
         </form>
+      </Modal>
+
+      {/* MODAL EDIT PENGGUNA (NAMA & EMAIL, TERMASUK SUDO) */}
+      <Modal
+        open={Boolean(editingUser)}
+        title="Ubah Data Pengguna"
+        description="Perbarui nama lengkap atau alamat email akun pengguna ini."
+        onClose={() => setEditingUser(null)}
+      >
+        {editingUser && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setSavingUserEdit(true);
+              setError(null);
+              setNotice(null);
+              try {
+                await apiFetch(`/api/users/${editingUser.id}`, {
+                  method: "PATCH",
+                  body: JSON.stringify({
+                    name: editingUser.name,
+                    email: editingUser.email,
+                  }),
+                });
+                setEditingUser(null);
+                setNotice("Data pengguna berhasil diperbarui.");
+                await loadUsers(false);
+              } catch (err) {
+                setError((err as Error).message);
+              } finally {
+                setSavingUserEdit(false);
+              }
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-user-name">Nama Lengkap</Label>
+              <Input
+                id="edit-user-name"
+                required
+                value={editingUser.name}
+                onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-user-email">Email</Label>
+              <Input
+                id="edit-user-email"
+                type="email"
+                required
+                value={editingUser.email}
+                onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingUser(null)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={savingUserEdit}>
+                {savingUserEdit ? "Menyimpan..." : "Simpan Perubahan"}
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       {/* MODAL KONFIRMASI HAPUS */}
