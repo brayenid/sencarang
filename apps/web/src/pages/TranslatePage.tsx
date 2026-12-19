@@ -246,17 +246,30 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
                     }
                   }
                 }}
-                placeholder={`Ketik kata atau kalimat dalam ${fromLabel}... (Ctrl+Enter untuk terjemahkan)`}
+                placeholder={`Ketik kata atau kalimat dalam ${fromLabel}...`}
                 className="min-h-[110px] text-sm sm:min-h-[150px] sm:text-base"
               />
             </div>
-            <Button
-              type="submit"
-              className="h-9 w-full rounded-xl text-xs sm:h-10 sm:text-sm"
-              disabled={loading}
-            >
-              {loading ? "Menerjemahkan..." : "Terjemahkan"}
-            </Button>
+            <div className="space-y-1.5">
+              <Button
+                type="submit"
+                className="h-9 w-full rounded-xl text-xs sm:h-10 sm:text-sm"
+                disabled={loading}
+              >
+                {loading ? "Menerjemahkan..." : "Terjemahkan"}
+              </Button>
+              <p className="hidden items-center justify-end gap-1 text-[11px] text-muted-foreground sm:flex">
+                <span>Tekan</span>
+                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
+                  Ctrl
+                </kbd>
+                <span>+</span>
+                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
+                  Enter
+                </kbd>
+                <span>untuk langsung menerjemahkan</span>
+              </p>
+            </div>
           </form>
         </SurfacePanel>
 
