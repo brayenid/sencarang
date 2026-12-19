@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, Copy, Globe2 } from "lucide-react";
+import { ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, Copy, Globe2, Pencil } from "lucide-react";
 import type { LanguageItem, TranslateResponse } from "@dayak/shared";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { apiFetch } from "@/lib/api";
@@ -13,8 +13,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Modal } from "@/components/ui/modal";
 import { SurfacePanel } from "@/components/ui/page-container";
-import { Alert, Badge, Label, Textarea } from "@/components/ui/primitives";
+import { Alert, Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { toast } from "@/components/ui/toast";
 
 const PUBLIC_MATCH_LABELS: Record<string, string> = {
@@ -47,6 +48,11 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
   const [loading, setLoading] = useState(false);
   const [showRefs, setShowRefs] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestedText, setSuggestedText] = useState("");
+  const [suggestDialect, setSuggestDialect] = useState("");
+  const [suggestNote, setSuggestNote] = useState("");
+  const [submittingSuggest, setSubmittingSuggest] = useState(false);
 
   useEffect(() => {
     apiFetch<{ data: LanguageItem[] }>("/api/languages?active=true")
@@ -117,6 +123,53 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       // ignore
+    }
+  }
+
+  function openSuggestModal() {
+    setSuggestedText(result?.translation ?? "");
+    setSuggestDialect("");
+    setSuggestNote("");
+    setSuggestOpen(true);
+  }
+
+  async function handleSubmitSuggestion(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user || !text.trim() || !suggestedText.trim()) return;
+    setSubmittingSuggest(true);
+    try {
+      // Skema DB menyimpan `sourceLang` = bahasa daerah, `targetLang` = "id"
+      const regionalText = isReverse ? suggestedText.trim() : text.trim();
+      const indonesianText = isReverse ? text.trim() : suggestedText.trim();
+      const wordCount = indonesianText.split(/\s+/).filter(Boolean).length;
+      const unitType = wordCount <= 1 ? "word" : wordCount <= 4 ? "phrase" : "sentence";
+      const noteText = suggestNote.trim()
+        ? `[Koreksi Penerjemah] ${suggestNote.trim()}`
+        : "[Koreksi Penerjemah]";
+
+      await apiFetch("/api/contributions", {
+        method: "POST",
+        body: JSON.stringify({
+          promptId: null,
+          sourceLang: regionalLang,
+          targetLang: "id",
+          sourceText: regionalText,
+          targetText: indonesianText,
+          unitType,
+          dialect: suggestDialect.trim() || null,
+          register: "neutral",
+          contributorKey: user.id,
+          contributorName: user.name,
+          contributorNote: noteText,
+        }),
+      });
+
+      setSuggestOpen(false);
+      toast.success("Terima kasih! Usulan terjemahan masuk ke antrean kurasi.");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSubmittingSuggest(false);
     }
   }
 
@@ -311,6 +364,18 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
                   )}
                 </div>
 
+                {/* Tombol usulkan koreksi terjemahan -> masuk Antrean Kurasi */}
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={openSuggestModal}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    <span>Usulkan terjemahan yang lebih tepat</span>
+                  </button>
+                </div>
+
                 {/* Maksud Anda: di mode publik hanya muncul saat terjemahan tidak ditemukan; di mode teknis selalu tampil */}
                 {result.typoSuggestions &&
                   result.typoSuggestions.length > 0 &&
@@ -397,6 +462,70 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
           </div>
         </SurfacePanel>
       </div>
+
+      {/* Modal Usulan Koreksi Terjemahan (masuk Antrean Kurasi) */}
+      <Modal
+        open={suggestOpen}
+        title="Usulkan Terjemahan Lebih Tepat"
+        description="Usulan Anda akan masuk ke antrean kurasi untuk diperiksa sebelum memperbarui kamus."
+        onClose={() => setSuggestOpen(false)}
+      >
+        <form onSubmit={handleSubmitSuggestion} className="space-y-4">
+          <div className="rounded-xl border bg-muted/30 p-3 text-xs">
+            <p className="font-medium text-muted-foreground">
+              {fromLabel} &rarr; {toLabel}
+            </p>
+            <p className="mt-1 text-sm font-semibold text-foreground">{text}</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="suggest-translation">Terjemahan yang lebih sesuai ({toLabel})</Label>
+            <Textarea
+              id="suggest-translation"
+              required
+              rows={2}
+              value={suggestedText}
+              onChange={(e) => setSuggestedText(e.target.value)}
+              placeholder={`Tulis padanan dalam ${toLabel}...`}
+              className="resize-y text-sm"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="suggest-dialect" className="text-xs">
+                Dialek / Kampung (Opsional)
+              </Label>
+              <Input
+                id="suggest-dialect"
+                value={suggestDialect}
+                onChange={(e) => setSuggestDialect(e.target.value)}
+                placeholder="Contoh: Tunjung Tengah"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="suggest-note" className="text-xs">
+                Catatan Konteks (Opsional)
+              </Label>
+              <Input
+                id="suggest-note"
+                value={suggestNote}
+                onChange={(e) => setSuggestNote(e.target.value)}
+                placeholder="Misal: lebih halus untuk orang tua"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" variant="outline" onClick={() => setSuggestOpen(false)}>
+              Batal
+            </Button>
+            <Button type="submit" disabled={submittingSuggest}>
+              {submittingSuggest ? "Mengirim..." : "Kirim ke Kurasi"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
