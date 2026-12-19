@@ -182,9 +182,72 @@ export async function translateWithRag(params: {
     }
   }
 
+  // Lengkapi dengan pencocokan per-kata (Token / Lexical Lookup) untuk kalimat multi-kata
+  // Contoh: "saya mau ke barong tongkok" -> cari juga kamus untuk "saya", "mau", "ke", dll.
+  // termasuk arti yang dipisahkan titik koma seperti "akan; ingin; mau; hampir".
+  const tokens = Array.from(
+    new Set(
+      normalized
+        .split(/\s+/)
+        .map((w) => w.replace(/[^a-z0-9'-]/g, ""))
+        .filter((w) => w.length >= 2)
+    )
+  ).slice(0, 12);
+
+  if (tokens.length > 1) {
+    const tokenRes = await query<RefRow>(
+      isReverse
+        ? `SELECT DISTINCT ON (t.token)
+             e.id,
+             e.source_text,
+             e.target_text,
+             e.dialect,
+             e.contributor_note,
+             CASE
+               WHEN LOWER(TRIM(e.target_text)) = t.token THEN 0.92
+               ELSE 0.78
+             END::float AS similarity
+           FROM unnest($2::text[]) AS t(token)
+           JOIN translation_entries e
+             ON e.status = 'verified'
+            AND e.source_lang = $1
+            AND e.target_lang = 'id'
+            AND (
+              LOWER(TRIM(e.target_text)) = t.token
+              OR LOWER(e.target_text) ~ ('\\m' || t.token || '\\M')
+            )
+           ORDER BY t.token,
+                    (LOWER(TRIM(e.target_text)) = t.token) DESC,
+                    LENGTH(e.target_text) ASC
+           LIMIT 12`
+        : `SELECT DISTINCT ON (e.normalized_source_text)
+             e.id,
+             e.source_text,
+             e.target_text,
+             e.dialect,
+             e.contributor_note,
+             0.90::float AS similarity
+           FROM translation_entries e
+           WHERE e.status = 'verified'
+             AND e.source_lang = $1
+             AND e.target_lang = 'id'
+             AND e.normalized_source_text = ANY($2::text[])
+           ORDER BY e.normalized_source_text, e.created_at DESC
+           LIMIT 12`,
+      [regionalLang, tokens]
+    );
+
+    for (const row of tokenRes.rows) {
+      if (!mergedMap.has(row.id)) {
+        mergedMap.set(row.id, { ...row, similarity: Number(row.similarity) });
+      }
+    }
+  }
+
+  const maxRefs = Math.max(settings.ragTopK, tokens.length + 3);
   const combinedRows = Array.from(mergedMap.values())
     .sort((a, b) => b.similarity - a.similarity)
-    .slice(0, settings.ragTopK);
+    .slice(0, maxRefs);
 
   if (combinedRows.length === 0) {
     return {
