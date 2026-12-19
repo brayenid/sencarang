@@ -128,7 +128,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <img
               src="/sencarang.png"
               alt="Sencarang"
-              className="h-7 w-auto object-contain dark:brightness-0 dark:invert dark:opacity-90"
+              className="h-7 w-auto object-contain dark:grayscale dark:invert dark:brightness-110"
             />
           </Link>
           <button
