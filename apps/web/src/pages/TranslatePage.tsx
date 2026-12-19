@@ -40,8 +40,12 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
   const isTech = mode === "technical";
   const { user, loading: authLoading } = useCurrentUser();
   const [languages, setLanguages] = useState<LanguageItem[]>([]);
-  const [regionalLang, setRegionalLang] = useState("tunjung");
-  const [isReverse, setIsReverse] = useState(false); // false: Daerah -> ID, true: ID -> Daerah
+  const [regionalLang, setRegionalLang] = useState(
+    () => localStorage.getItem("sencarang-translate-lang") || "tunjung"
+  );
+  const [isReverse, setIsReverse] = useState(
+    () => localStorage.getItem("sencarang-translate-reverse") === "1"
+  ); // false: Daerah -> ID, true: ID -> Daerah
   const [text, setText] = useState("");
   const [result, setResult] = useState<TranslateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,8 +94,16 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
   const sourceLang = isReverse ? "id" : regionalLang;
   const targetLang = isReverse ? regionalLang : "id";
 
+  useEffect(() => {
+    localStorage.setItem("sencarang-translate-lang", regionalLang);
+  }, [regionalLang]);
+
   function handleSwapDirection() {
-    setIsReverse((prev) => !prev);
+    setIsReverse((prev) => {
+      const next = !prev;
+      localStorage.setItem("sencarang-translate-reverse", next ? "1" : "0");
+      return next;
+    });
     setResult(null);
     setError(null);
   }
