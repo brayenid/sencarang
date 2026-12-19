@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert, Badge, Input } from "@/components/ui/primitives";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { FilterBar } from "@/components/ui/filter-bar";
 
 interface ContributorProfile {
   id: string;
@@ -176,13 +177,14 @@ export function ContributorDetailPage() {
         onLoadMore={() => loadEntries(true)}
         emptyMessage="Kontributor ini belum memiliki kiriman."
         toolbar={
-          <>
-            <Input
-              placeholder="Cari kata atau kalimat..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-56"
-            />
+          <FilterBar
+            searchValue={search}
+            onSearchChange={setSearch}
+            onSearchSubmit={() => loadEntries(false)}
+            searchPlaceholder="Cari kata atau kalimat..."
+            activeFilterCount={statusFilter !== "all" ? 1 : 0}
+            onResetFilters={() => setStatusFilter("all")}
+          >
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -193,10 +195,7 @@ export function ContributorDetailPage() {
               <option value="verified">Terverifikasi</option>
               <option value="rejected">Ditolak</option>
             </select>
-            <Button size="sm" variant="outline" onClick={() => loadEntries(false)}>
-              <Search className="h-4 w-4" />
-            </Button>
-          </>
+          </FilterBar>
         }
       />
     </div>

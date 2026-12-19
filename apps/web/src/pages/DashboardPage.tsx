@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge, Input, Label, Textarea } from "@/components/ui/primitives";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { FilterBar } from "@/components/ui/filter-bar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -981,13 +982,14 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
               loadingMore={myLoading && myEntries.length > 0}
               onLoadMore={() => loadMyHistory(true)}
               toolbar={
-                <>
-                  <Input
-                    placeholder="Cari kata/kalimat..."
-                    value={mySearch}
-                    onChange={(e) => setMySearch(e.target.value)}
-                    className="w-56"
-                  />
+                <FilterBar
+                  searchValue={mySearch}
+                  onSearchChange={setMySearch}
+                  onSearchSubmit={() => loadMyHistory(false)}
+                  searchPlaceholder="Cari kata/kalimat..."
+                  activeFilterCount={myStatusFilter !== "all" ? 1 : 0}
+                  onResetFilters={() => setMyStatusFilter("all")}
+                >
                   <select
                     value={myStatusFilter}
                     onChange={(e) => setMyStatusFilter(e.target.value)}
@@ -998,10 +1000,7 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
                     <option value="verified">Verified</option>
                     <option value="rejected">Rejected</option>
                   </select>
-                  <Button size="sm" variant="outline" onClick={() => loadMyHistory(false)}>
-                    <Search className="h-4 w-4" />
-                  </Button>
-                </>
+                </FilterBar>
               }
             />
           </div>
@@ -1020,13 +1019,22 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
               loadingMore={curationLoading && curationItems.length > 0}
               onLoadMore={() => loadCuration(true)}
               toolbar={
-                <>
-                  <Input
-                    placeholder="Cari teks padanan..."
-                    value={curationSearch}
-                    onChange={(e) => setCurationSearch(e.target.value)}
-                    className="w-56"
-                  />
+                <FilterBar
+                  searchValue={curationSearch}
+                  onSearchChange={setCurationSearch}
+                  onSearchSubmit={() => loadCuration(false)}
+                  searchPlaceholder="Cari teks padanan..."
+                  activeFilterCount={
+                    (curationStatus !== "pending" ? 1 : 0) +
+                    (curationUnitType !== "all" ? 1 : 0) +
+                    (curationSort !== "newest" ? 1 : 0)
+                  }
+                  onResetFilters={() => {
+                    setCurationStatus("pending");
+                    setCurationUnitType("all");
+                    setCurationSort("newest");
+                  }}
+                >
                   <select
                     value={curationStatus}
                     onChange={(e) =>
@@ -1058,10 +1066,7 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
                     <option value="az">Urutkan A - Z</option>
                     <option value="za">Urutkan Z - A</option>
                   </select>
-                  <Button size="sm" variant="outline" onClick={() => loadCuration(false)}>
-                    <Search className="h-4 w-4" />
-                  </Button>
-                </>
+                </FilterBar>
               }
             />
           </div>
@@ -1081,13 +1086,19 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
               loadingMore={promptsLoading && prompts.length > 0}
               onLoadMore={() => loadPrompts(true)}
               toolbar={
-                <>
-                  <Input
-                    placeholder="Cari soal..."
-                    value={promptSearch}
-                    onChange={(e) => setPromptSearch(e.target.value)}
-                    className="w-52"
-                  />
+                <FilterBar
+                  searchValue={promptSearch}
+                  onSearchChange={setPromptSearch}
+                  onSearchSubmit={() => loadPrompts(false)}
+                  searchPlaceholder="Cari soal..."
+                  activeFilterCount={
+                    (promptCategoryFilter !== "all" ? 1 : 0) + (promptTypeFilter !== "all" ? 1 : 0)
+                  }
+                  onResetFilters={() => {
+                    setPromptCategoryFilter("all");
+                    setPromptTypeFilter("all");
+                  }}
+                >
                   <select
                     value={promptCategoryFilter}
                     onChange={(e) => setPromptCategoryFilter(e.target.value)}
@@ -1115,10 +1126,7 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
                     <option value="phrase">Phrase</option>
                     <option value="sentence">Sentence</option>
                   </select>
-                  <Button size="sm" variant="outline" onClick={() => loadPrompts(false)}>
-                    <Search className="h-4 w-4" />
-                  </Button>
-                </>
+                </FilterBar>
               }
             />
           </div>
@@ -1150,13 +1158,14 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
               loadingMore={usersLoading && users.length > 0}
               onLoadMore={() => loadUsers(true)}
               toolbar={
-                <>
-                  <Input
-                    placeholder="Cari nama/email..."
-                    value={userSearch}
-                    onChange={(e) => setUserSearch(e.target.value)}
-                    className="w-56"
-                  />
+                <FilterBar
+                  searchValue={userSearch}
+                  onSearchChange={setUserSearch}
+                  onSearchSubmit={() => loadUsers(false)}
+                  searchPlaceholder="Cari nama/email..."
+                  activeFilterCount={userRoleFilter !== "all" ? 1 : 0}
+                  onResetFilters={() => setUserRoleFilter("all")}
+                >
                   <select
                     value={userRoleFilter}
                     onChange={(e) => setUserRoleFilter(e.target.value)}
@@ -1168,10 +1177,7 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
                     <option value="curator">curator</option>
                     <option value="contributor">contributor</option>
                   </select>
-                  <Button size="sm" variant="outline" onClick={() => loadUsers(false)}>
-                    <Search className="h-4 w-4" />
-                  </Button>
-                </>
+                </FilterBar>
               }
             />
           </div>

@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Alert, Badge, Input, Label } from "@/components/ui/primitives";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { FilterBar } from "@/components/ui/filter-bar";
 import { Modal } from "@/components/ui/modal";
 
 interface ContributorSummary {
@@ -213,17 +214,12 @@ export function ContributorsPage() {
         loadingMore={loading && items.length > 0}
         onLoadMore={() => loadContributors(true)}
         toolbar={
-          <>
-            <Input
-              placeholder="Cari nama atau email..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-60"
-            />
-            <Button size="sm" variant="outline" onClick={() => loadContributors(false)}>
-              <Search className="h-4 w-4" />
-            </Button>
-          </>
+          <FilterBar
+            searchValue={search}
+            onSearchChange={setSearch}
+            onSearchSubmit={() => loadContributors(false)}
+            searchPlaceholder="Cari nama atau email..."
+          />
         }
       />
 
