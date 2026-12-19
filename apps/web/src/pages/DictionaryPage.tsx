@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Search } from "lucide-react";
+import { MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
 import type { LanguageItem, PaginatedResponse, UnitType } from "@dayak/shared";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { apiFetch } from "@/lib/api";
 import { formatUnitType } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
-import { Alert, Badge, Input } from "@/components/ui/primitives";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ConfirmModal, Modal } from "@/components/ui/modal";
+import { Alert, Badge, Input, Label } from "@/components/ui/primitives";
+import { toast } from "@/components/ui/toast";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 interface DictionaryEntry {
@@ -40,6 +48,10 @@ export function DictionaryPage() {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingEntry, setEditingEntry] = useState<DictionaryEntry | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DictionaryEntry | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const canAccess = user && (user.role === "sudo" || user.role === "admin" || user.role === "curator");
 
@@ -89,6 +101,45 @@ export function DictionaryPage() {
   if (!user) return <Navigate to="/login" replace />;
   if (!canAccess) return <Navigate to="/dashboard" replace />;
 
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingEntry) return;
+    setSavingEdit(true);
+    try {
+      await apiFetch(`/api/curation/${editingEntry.id}/edit`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          sourceText: editingEntry.source_text,
+          targetText: editingEntry.target_text,
+          dialect: editingEntry.dialect ?? "",
+          contributorNote: editingEntry.contributor_note ?? "",
+        }),
+      });
+      setEditingEntry(null);
+      toast.success("Entri kamus berhasil diperbarui.");
+      await loadDictionary(false);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiFetch(`/api/curation/${deleteTarget.id}`, { method: "DELETE" });
+      setDeleteTarget(null);
+      toast.success("Entri kamus berhasil dihapus.");
+      await loadDictionary(false);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const columns: DataTableColumn<DictionaryEntry>[] = [
     {
       key: "source_text",
@@ -121,6 +172,33 @@ export function DictionaryPage() {
       key: "lang",
       header: "Bahasa",
       render: (e) => <Badge variant="secondary">{e.source_lang}</Badge>,
+    },
+    {
+      key: "actions",
+      header: "Aksi",
+      align: "right",
+      render: (e) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="ghost" className="h-8 w-8 p-0" aria-label="Aksi entri">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setEditingEntry({ ...e })}>
+              <Pencil className="h-3.5 w-3.5" />
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => setDeleteTarget(e)}
+              className="text-destructive focus:text-destructive"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Hapus
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
     },
   ];
 
@@ -193,6 +271,77 @@ export function DictionaryPage() {
             </Button>
           </>
         }
+      />
+
+      {/* Modal Edit Entri Kamus */}
+      <Modal
+        open={Boolean(editingEntry)}
+        title="Edit Entri Kamus"
+        onClose={() => setEditingEntry(null)}
+      >
+        {editingEntry && (
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="dict-edit-source">Padanan Bahasa Daerah</Label>
+              <Input
+                id="dict-edit-source"
+                required
+                value={editingEntry.source_text}
+                onChange={(e) =>
+                  setEditingEntry({ ...editingEntry, source_text: e.target.value })
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="dict-edit-target">Arti Bahasa Indonesia</Label>
+              <Input
+                id="dict-edit-target"
+                required
+                value={editingEntry.target_text}
+                onChange={(e) =>
+                  setEditingEntry({ ...editingEntry, target_text: e.target.value })
+                }
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="dict-edit-dialect">Dialek (Opsional)</Label>
+                <Input
+                  id="dict-edit-dialect"
+                  value={editingEntry.dialect ?? ""}
+                  onChange={(e) => setEditingEntry({ ...editingEntry, dialect: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="dict-edit-note">Catatan (Opsional)</Label>
+                <Input
+                  id="dict-edit-note"
+                  value={editingEntry.contributor_note ?? ""}
+                  onChange={(e) =>
+                    setEditingEntry({ ...editingEntry, contributor_note: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setEditingEntry(null)}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={savingEdit}>
+                {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Hapus Entri Kamus"
+        message={`Apakah Anda yakin ingin menghapus "${deleteTarget?.source_text} → ${deleteTarget?.target_text}" secara permanen?`}
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );
