@@ -110,7 +110,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const manageNav = [
     { to: "/dashboard/languages", label: "Master Bahasa", icon: Globe2, show: isAdmin },
     { to: "/dashboard/users", label: "Pengguna & Role", icon: Users, show: isAdmin },
-    { to: "/translate", label: "Penerjemah", icon: Languages, show: isSudo },
     { to: "/dashboard/ai-settings", label: "Pengaturan AI", icon: Sliders, show: isSudo },
     { to: "/dashboard/system-status", label: "Status Sistem", icon: Activity, show: isSudo },
   ].filter((i) => i.show);
@@ -152,10 +151,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </Link>
           </Button>
           {isSudo && (
-            <Button asChild size="sm" variant="outline" className="h-9 w-9 shrink-0 rounded-lg p-0" title="Penerjemah">
-              <Link to="/translate">
+            <Button asChild size="sm" variant="outline" className="h-9 w-9 shrink-0 rounded-lg p-0" title="Penerjemah (Tab Baru)">
+              <a href="/translate" target="_blank" rel="noopener noreferrer">
                 <Languages className="h-4 w-4" />
-              </Link>
+              </a>
             </Button>
           )}
         </div>
