@@ -259,7 +259,6 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
                 {loading ? "Menerjemahkan..." : "Terjemahkan"}
               </Button>
               <p className="hidden items-center justify-end gap-1 text-[11px] text-muted-foreground sm:flex">
-                <span>Tekan</span>
                 <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
                   Ctrl
                 </kbd>
@@ -267,7 +266,7 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
                 <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
                   Enter
                 </kbd>
-                <span>untuk langsung menerjemahkan</span>
+                <span>Kirim</span>
               </p>
             </div>
           </form>
