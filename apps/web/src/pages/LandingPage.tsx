@@ -37,8 +37,51 @@ export function LandingPage() {
     <div className="mx-auto max-w-5xl space-y-12 py-6 sm:py-12">
       {/* 1. Centered Hero Section (Sumopod-style spaciousness & clarity) */}
       <section className="mx-auto max-w-3xl text-center">
-        <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-primary/15 bg-secondary/70 px-3.5 py-1.5 text-xs font-medium text-primary">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+        <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-border bg-muted/70 px-3.5 py-1.5 text-xs font-medium text-muted-foreground">
+          <svg
+            className="h-5 w-5 shrink-0 drop-shadow-sm"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="tr-back" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#fbbf24" />
+                <stop offset="100%" stopColor="#d97706" />
+              </linearGradient>
+              <linearGradient id="tr-front" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#ff5757" />
+                <stop offset="100%" stopColor="#dc2626" />
+              </linearGradient>
+            </defs>
+            {/* Kartu belakang 3D */}
+            <rect x="9" y="8" width="13" height="13" rx="3.2" fill="url(#tr-back)" />
+            <path
+              d="M13 13.5h5m-2.5-1.5v1.5m-1.5 0c.3 1.7 1.4 3.1 3.2 4m-3.2 0c1.2-.7 2.2-1.8 2.8-3.2"
+              stroke="#ffffff"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {/* Kartu depan 3D */}
+            <rect
+              x="2"
+              y="3"
+              width="13"
+              height="13"
+              rx="3.2"
+              fill="url(#tr-front)"
+              stroke="#ffffff"
+              strokeWidth="0.9"
+            />
+            <path
+              d="M6.2 12.2 8.5 6.8l2.3 5.4M7 10.6h3"
+              stroke="#ffffff"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           <span>Fokus saat ini: Bahasa Tunjung</span>
         </div>
 

@@ -6,7 +6,6 @@ import {
   BookMarked,
   BookOpen,
   ClipboardCheck,
-  ExternalLink,
   Globe2,
   History,
   Languages,
@@ -124,11 +123,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <div className="flex-1 space-y-5 overflow-y-auto pr-1">
         {/* Brand Header */}
         <div className="flex items-center justify-between px-2">
-          <Link to="/dashboard" className="flex items-center" aria-label="Sencarang Dashboard">
+          <Link to="/" className="flex items-center" aria-label="Sencarang">
             <img
               src="/sencarang.png"
               alt="Sencarang"
-              className="h-7 w-auto object-contain dark:grayscale dark:invert dark:brightness-110"
+              className="h-9 w-auto object-contain dark:grayscale dark:invert dark:brightness-110"
             />
           </Link>
           <button
@@ -213,17 +212,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Bottom User Footer (selalu menempel di bawah, tidak ikut scroll) */}
-      <div className="mt-3 shrink-0 space-y-2 border-t pt-3">
-        <a
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-muted-foreground transition hover:bg-muted/80 hover:text-foreground"
-        >
-          <span>Lihat Halaman Depan</span>
-          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-        </a>
-
+      <div className="mt-3 shrink-0 border-t pt-3">
         <div className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5">
           <Link
             to="/account"
