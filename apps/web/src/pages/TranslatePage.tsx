@@ -144,7 +144,7 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
   }
 
   function openSuggestModal() {
-    setSuggestedText(result?.translation ?? "");
+    setSuggestedText("");
     setSuggestDialect("");
     setSuggestNote("");
     setSuggestOpen(true);
@@ -346,10 +346,9 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
         <SurfacePanel className="overflow-hidden">
           <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2.5 sm:px-6 sm:py-3">
             <span className="text-xs font-semibold sm:text-sm">Hasil ({toLabel})</span>
-            {result && (
-              <Badge variant={isTech ? "default" : "outline"} className="text-[11px]">
-                {(isTech ? TECH_MATCH_LABELS : PUBLIC_MATCH_LABELS)[result.matchType] ??
-                  result.matchType}
+            {result && isTech && (
+              <Badge variant="default" className="text-[11px]">
+                {TECH_MATCH_LABELS[result.matchType] ?? result.matchType}
               </Badge>
             )}
           </div>
