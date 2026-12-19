@@ -614,6 +614,12 @@ export function ContributePage() {
                       rows={2}
                       value={singleDraft.sourceText}
                       onChange={(e) => updateDraft(singleDraft.id, "sourceText", e.target.value)}
+                      onKeyDown={(e) => {
+                        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                          e.preventDefault();
+                          e.currentTarget.form?.requestSubmit();
+                        }
+                      }}
                       placeholder="Ketik padanan bahasa daerah di sini..."
                       className="min-h-[60px] resize-none bg-card text-sm sm:min-h-[76px] sm:resize-y"
                     />

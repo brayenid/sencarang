@@ -238,7 +238,15 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
                 required
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder={`Ketik kata atau kalimat dalam ${fromLabel}...`}
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                    e.preventDefault();
+                    if (!loading && text.trim()) {
+                      void runTranslate(text);
+                    }
+                  }
+                }}
+                placeholder={`Ketik kata atau kalimat dalam ${fromLabel}... (Ctrl+Enter untuk terjemahkan)`}
                 className="min-h-[110px] text-sm sm:min-h-[150px] sm:text-base"
               />
             </div>

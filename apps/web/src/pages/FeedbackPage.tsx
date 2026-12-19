@@ -164,6 +164,12 @@ export function FeedbackPage() {
               rows={4}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
               placeholder="Tulis saran, masukan, atau hal yang ingin disampaikan..."
               className="resize-y text-sm"
             />
