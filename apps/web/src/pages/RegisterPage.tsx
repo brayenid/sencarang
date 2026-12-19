@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { UserRole } from "@dayak/shared";
 import { authClient, signUp } from "@/lib/auth-client";
+import { runOAuthPopup } from "@/lib/oauth-popup";
 import { apiFetch } from "@/lib/api";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { Button } from "@/components/ui/button";
@@ -64,15 +65,29 @@ export function RegisterPage() {
 
   async function handleGoogleSso() {
     setError(null);
-    const { error: ssoError } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: `${window.location.origin}/login`,
+    const result = await runOAuthPopup(async (callbackURL) => {
+      const { data, error: ssoError } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL,
+        disableRedirect: true,
+      });
+      return {
+        url: data?.url,
+        error: ssoError?.message,
+      };
     });
-    if (ssoError) {
-      setError(
-        ssoError.message ||
-          "SSO Google belum diaktifkan di server (isi GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET di apps/api/.env)."
-      );
+
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    if (result.completed) {
+      try {
+        const res = await apiFetch<{ data: { role: UserRole } }>("/api/me");
+        window.location.assign(getPostLoginPath(res.data.role));
+      } catch {
+        window.location.assign("/contribute");
+      }
     }
   }
 

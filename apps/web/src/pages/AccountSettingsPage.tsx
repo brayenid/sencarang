@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { CheckCircle2, Info, KeyRound, Link2, Unlink, User } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { runOAuthPopup } from "@/lib/oauth-popup";
 import { apiFetch } from "@/lib/api";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { Button } from "@/components/ui/button";
@@ -118,12 +119,26 @@ export function AccountSettingsPage() {
 
   async function handleLinkGoogle() {
     setError(null);
-    const { error: linkErr } = await authClient.linkSocial({
-      provider: "google",
-      callbackURL: `${window.location.origin}/account`,
+    setNotice(null);
+    const result = await runOAuthPopup(async (callbackURL) => {
+      const { data, error: linkErr } = await authClient.linkSocial({
+        provider: "google",
+        callbackURL,
+        disableRedirect: true,
+      });
+      return {
+        url: data?.url,
+        error: linkErr?.message,
+      };
     });
-    if (linkErr) {
-      setError(linkErr.message || "Gagal menautkan akun Google.");
+
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    if (result.completed) {
+      setNotice("Akun Google berhasil ditautkan.");
+      await loadAccount();
     }
   }
 

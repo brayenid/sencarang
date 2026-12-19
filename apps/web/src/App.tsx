@@ -33,6 +33,7 @@ import { QuickCurationPage } from "@/pages/QuickCurationPage";
 import { SystemTestPage } from "@/pages/SystemTestPage";
 import { AiSettingsPage } from "@/pages/AiSettingsPage";
 import { AccountSettingsPage } from "@/pages/AccountSettingsPage";
+import { OAuthCallbackPage } from "@/pages/OAuthCallbackPage";
 import { ErrorPage } from "@/pages/ErrorPage";
 
 const APP_NAME = import.meta.env.VITE_APP_NAME || "Sencarang";
@@ -281,6 +282,7 @@ export function App() {
             </PublicLayout>
           }
         />
+        <Route path="/auth/callback" element={<OAuthCallbackPage />} />
 
         {/* Semua halaman Dashboard memakai shadcn dashboard-01 Shell */}
         <Route
