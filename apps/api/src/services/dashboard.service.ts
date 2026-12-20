@@ -15,18 +15,48 @@ import { invalidatePublicStatsCache } from "../config/redis.js";
  * Mengambil ringkasan metrik dashboard (global + riwayat pribadi user yang sedang login).
  */
 export async function getDashboardSummary(userId: string): Promise<DashboardSummary> {
-  const [promptsRes, langsRes, statusRes, usersRes, mineRes] = await Promise.all([
-    query<{ count: string }>(`SELECT COUNT(*) AS count FROM prompt_items WHERE is_active = TRUE`),
-    query<{ count: string }>(`SELECT COUNT(*) AS count FROM languages WHERE is_active = TRUE`),
-    query<{ status: string; count: string }>(
-      `SELECT status, COUNT(*) AS count FROM translation_entries GROUP BY status`
-    ),
-    query<{ count: string }>(`SELECT COUNT(*) AS count FROM "user"`),
-    query<{ status: string; count: string }>(
-      `SELECT status, COUNT(*) AS count FROM translation_entries WHERE user_id = $1 GROUP BY status`,
-      [userId]
-    ),
-  ]);
+  const [promptsRes, coveredPromptsRes, langsRes, statusRes, usersRes, mineRes, reliabilityRes, ratingsRes] =
+    await Promise.all([
+      query<{ count: string }>(`SELECT COUNT(*) AS count FROM prompt_items WHERE is_active = TRUE`),
+      query<{ count: string }>(
+        `SELECT COUNT(DISTINCT p.id) AS count
+         FROM prompt_items p
+         JOIN translation_entries te ON te.prompt_id = p.id
+         WHERE p.is_active = TRUE AND te.status = 'verified'`
+      ),
+      query<{ count: string }>(`SELECT COUNT(*) AS count FROM languages WHERE is_active = TRUE`),
+      query<{ status: string; count: string }>(
+        `SELECT status, COUNT(*) AS count FROM translation_entries GROUP BY status`
+      ),
+      query<{ count: string }>(`SELECT COUNT(*) AS count FROM "user"`),
+      query<{ status: string; count: string }>(
+        `SELECT status, COUNT(*) AS count FROM translation_entries WHERE user_id = $1 GROUP BY status`,
+        [userId]
+      ),
+      query<{
+        words: string;
+        phrases: string;
+        sentences: string;
+        with_embedding: string;
+        total_verified: string;
+      }>(
+        `SELECT
+           COUNT(*) FILTER (WHERE unit_type = 'word')::text AS words,
+           COUNT(*) FILTER (WHERE unit_type = 'phrase')::text AS phrases,
+           COUNT(*) FILTER (WHERE unit_type = 'sentence')::text AS sentences,
+           COUNT(*) FILTER (WHERE embedding IS NOT NULL)::text AS with_embedding,
+           COUNT(*)::text AS total_verified
+         FROM translation_entries
+         WHERE status = 'verified'`
+      ),
+      query<{ total: string; avg_score: string | null; positive: string }>(
+        `SELECT
+           COUNT(*)::text AS total,
+           ROUND(AVG(score)::numeric, 2)::text AS avg_score,
+           COUNT(*) FILTER (WHERE score >= 4)::text AS positive
+         FROM translation_ratings`
+      ),
+    ]);
 
   const statusMap = new Map(statusRes.rows.map((r) => [r.status, Number(r.count)]));
   const mineMap = new Map(mineRes.rows.map((r) => [r.status, Number(r.count)]));
@@ -35,8 +65,48 @@ export async function getDashboardSummary(userId: string): Promise<DashboardSumm
   const myVerified = mineMap.get("verified") ?? 0;
   const myRejected = mineMap.get("rejected") ?? 0;
 
+  const totalPrompts = Number(promptsRes.rows[0]?.count ?? 0);
+  const coveredPrompts = Number(coveredPromptsRes.rows[0]?.count ?? 0);
+  const coveragePct =
+    totalPrompts > 0 ? Math.min(100, Math.round((coveredPrompts / totalPrompts) * 1000) / 10) : 0;
+
+  const rel = reliabilityRes.rows[0];
+  const verifiedWords = Number(rel?.words ?? 0);
+  const verifiedPhrases = Number(rel?.phrases ?? 0);
+  const verifiedSentences = Number(rel?.sentences ?? 0);
+  const totalVerified = Number(rel?.total_verified ?? 0);
+  const withEmbedding = Number(rel?.with_embedding ?? 0);
+  const embeddingCoveragePct =
+    totalVerified > 0 ? Math.round((withEmbedding / totalVerified) * 100) : 0;
+
+  // Indeks Reliabilitas Data (0-100%):
+  // - Leksikal (target 3.000 kata) = 35%
+  // - Kalimat utuh (target 300 kalimat) = 35%
+  // - Cakupan Bank Soal = 20%
+  // - Cakupan Embedding = 10%
+  const lexicalScore = Math.min(1, verifiedWords / 3000) * 35;
+  const sentenceScore = Math.min(1, verifiedSentences / 300) * 35;
+  const promptScore = (coveragePct / 100) * 20;
+  const embedScore = (embeddingCoveragePct / 100) * 10;
+  const reliabilityScore = Math.round(lexicalScore + sentenceScore + promptScore + embedScore);
+  const statusLabel =
+    reliabilityScore >= 80
+      ? "Andal"
+      : reliabilityScore >= 60
+        ? "Siap Uji"
+        : reliabilityScore >= 35
+          ? "Berkembang"
+          : "Tahap Awal";
+
+  const rat = ratingsRes.rows[0];
+  const totalRatings = Number(rat?.total ?? 0);
+  const avgScore = Number(rat?.avg_score ?? 0);
+  const positiveCount = Number(rat?.positive ?? 0);
+  const accuracyPct = totalRatings > 0 ? Math.round((avgScore / 5) * 100) : 0;
+  const positivePct = totalRatings > 0 ? Math.round((positiveCount / totalRatings) * 100) : 0;
+
   return {
-    totalPrompts: Number(promptsRes.rows[0]?.count ?? 0),
+    totalPrompts,
     activeLanguages: Number(langsRes.rows[0]?.count ?? 0),
     pendingContributions: statusMap.get("pending") ?? 0,
     verifiedContributions: statusMap.get("verified") ?? 0,
@@ -47,6 +117,25 @@ export async function getDashboardSummary(userId: string): Promise<DashboardSumm
       pending: myPending,
       verified: myVerified,
       rejected: myRejected,
+    },
+    promptProgress: {
+      totalPrompts,
+      coveredPrompts,
+      coveragePct,
+    },
+    dataReliability: {
+      scorePct: reliabilityScore,
+      statusLabel,
+      verifiedWords,
+      verifiedPhrases,
+      verifiedSentences,
+      embeddingCoveragePct,
+    },
+    translationAccuracy: {
+      totalRatings,
+      avgScore,
+      accuracyPct,
+      positivePct,
     },
   };
 }

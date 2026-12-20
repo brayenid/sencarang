@@ -975,6 +975,95 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
                 </>
               )}
             </div>
+
+            {/* Progres Pengumpulan, Reliabilitas Data & Akurasi Penerjemah */}
+            {isCurator && summary.promptProgress && summary.dataReliability && summary.translationAccuracy && (
+              <div className="grid gap-4 md:grid-cols-3">
+                <Card className="space-y-3 p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Progres Pengumpulan Soal
+                    </p>
+                    <span className="text-sm font-bold tabular-nums text-primary">
+                      {summary.promptProgress.coveragePct}%
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary transition-all"
+                      style={{ width: `${Math.min(100, summary.promptProgress.coveragePct)}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    <strong className="text-foreground">
+                      {summary.promptProgress.coveredPrompts}
+                    </strong>{" "}
+                    dari <strong className="text-foreground">{summary.promptProgress.totalPrompts}</strong>{" "}
+                    soal aktif sudah memiliki padanan terverifikasi.
+                  </p>
+                </Card>
+
+                <Card className="space-y-3 p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-muted-foreground">Reliabilitas Data</p>
+                    <Badge
+                      variant={
+                        summary.dataReliability.scorePct >= 60 ? "default" : "secondary"
+                      }
+                    >
+                      {summary.dataReliability.statusLabel} ({summary.dataReliability.scorePct}%)
+                    </Badge>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-all"
+                      style={{ width: `${Math.min(100, summary.dataReliability.scorePct)}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    Kata: <strong className="text-foreground">{summary.dataReliability.verifiedWords}</strong>{" "}
+                    • Frasa: <strong className="text-foreground">{summary.dataReliability.verifiedPhrases}</strong>{" "}
+                    • Kalimat:{" "}
+                    <strong className="text-foreground">{summary.dataReliability.verifiedSentences}</strong>{" "}
+                    • Vektor: {summary.dataReliability.embeddingCoveragePct}%
+                  </p>
+                </Card>
+
+                <Card className="space-y-3 p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-muted-foreground">Akurasi Penerjemah</p>
+                    <span className="text-sm font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                      {summary.translationAccuracy.totalRatings > 0
+                        ? `${summary.translationAccuracy.accuracyPct}%`
+                        : "Belum dinilai"}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-amber-500 transition-all"
+                      style={{ width: `${summary.translationAccuracy.accuracyPct}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {summary.translationAccuracy.totalRatings > 0 ? (
+                      <>
+                        Skala rata-rata{" "}
+                        <strong className="text-foreground">
+                          {summary.translationAccuracy.avgScore.toFixed(1)} / 5.0
+                        </strong>{" "}
+                        dari{" "}
+                        <strong className="text-foreground">
+                          {summary.translationAccuracy.totalRatings}
+                        </strong>{" "}
+                        penilaian ({summary.translationAccuracy.positivePct}% akurat).
+                      </>
+                    ) : (
+                      "Beri penilaian bintang di halaman Penerjemah untuk mengukur akurasi."
+                    )}
+                  </p>
+                </Card>
+              </div>
+            )}
           </div>
         )}
 

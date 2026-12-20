@@ -611,6 +611,47 @@ apiRouter.get("/export/corpus", requireAuth, requireRole("sudo", "admin"), dashb
 
 // --- Alur Penerjemah RAG Internal (`/translate` & `/dashboard/translate`, khusus `curator`, `admin`, `sudo`) ---
 apiRouter.post("/translate", requireAuth, requireRole("sudo", "admin", "curator"), workflowController.translateHandler);
+apiRouter.post("/translate/rate", requireAuth, async (req, res, next) => {
+  try {
+    const authReq = req as import("../middleware/auth.middleware.js").AuthenticatedRequest;
+    const { sourceLang, targetLang, sourceText, translatedText, matchType = "rag_llm", score } =
+      (req.body ?? {}) as {
+        sourceLang?: string;
+        targetLang?: string;
+        sourceText?: string;
+        translatedText?: string;
+        matchType?: string;
+        score?: number;
+      };
+
+    const numScore = Number(score);
+    if (!Number.isInteger(numScore) || numScore < 1 || numScore > 5) {
+      res.status(400).json({ error: "INVALID_SCORE", message: "Nilai harus antara 1 sampai 5." });
+      return;
+    }
+    if (!sourceText?.trim() || !translatedText?.trim()) {
+      res.status(400).json({ error: "INVALID_INPUT", message: "Teks sumber dan hasil wajib ada." });
+      return;
+    }
+
+    await query(
+      `INSERT INTO translation_ratings (source_lang, target_lang, source_text, translated_text, match_type, score, user_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        (sourceLang ?? "tunjung").slice(0, 32),
+        (targetLang ?? "id").slice(0, 32),
+        sourceText.trim().slice(0, 1000),
+        translatedText.trim().slice(0, 1000),
+        matchType.slice(0, 32),
+        numScore,
+        authReq.user?.id ?? null,
+      ]
+    );
+    res.status(201).json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // --- Pengaturan Model AI Dinamis Multi-Provider (Khusus `sudo`) ---
 apiRouter.get("/system/ai-settings", requireAuth, requireRole("sudo"), async (_req, res, next) => {

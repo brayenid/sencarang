@@ -130,6 +130,25 @@ export interface DashboardSummary {
     verified: number;
     rejected: number;
   };
+  promptProgress?: {
+    totalPrompts: number;
+    coveredPrompts: number;
+    coveragePct: number;
+  };
+  dataReliability?: {
+    scorePct: number;
+    statusLabel: string;
+    verifiedWords: number;
+    verifiedPhrases: number;
+    verifiedSentences: number;
+    embeddingCoveragePct: number;
+  };
+  translationAccuracy?: {
+    totalRatings: number;
+    avgScore: number;
+    accuracyPct: number;
+    positivePct: number;
+  };
 }
 
 /** Skema validasi pembuatan/pembaruan bahasa di dashboard admin. */

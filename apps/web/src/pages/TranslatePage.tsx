@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, Copy, Globe2, Pencil } from "lucide-react";
+import { ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, Copy, Globe2, Pencil, Star } from "lucide-react";
 import type { LanguageItem, TranslateResponse } from "@dayak/shared";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { apiFetch } from "@/lib/api";
@@ -57,6 +57,8 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
   const [suggestDialect, setSuggestDialect] = useState("");
   const [suggestNote, setSuggestNote] = useState("");
   const [submittingSuggest, setSubmittingSuggest] = useState(false);
+  const [ratedScore, setRatedScore] = useState<number | null>(null);
+  const [ratingLoading, setRatingLoading] = useState(false);
 
   useEffect(() => {
     apiFetch<{ data: LanguageItem[] }>("/api/languages?active=true")
@@ -118,6 +120,7 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
     setError(null);
     setShowRefs(false);
     setCopied(false);
+    setRatedScore(null);
     try {
       const res = await apiFetch<{ data: TranslateResponse }>("/api/translate", {
         method: "POST",
@@ -140,6 +143,30 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       // ignore
+    }
+  }
+
+  async function handleRateTranslation(score: number) {
+    if (!result?.translation || ratedScore !== null || ratingLoading) return;
+    setRatingLoading(true);
+    try {
+      await apiFetch("/api/translate/rate", {
+        method: "POST",
+        body: JSON.stringify({
+          sourceLang,
+          targetLang,
+          sourceText: text.trim(),
+          translatedText: result.translation,
+          matchType: result.matchType,
+          score,
+        }),
+      });
+      setRatedScore(score);
+      toast.success(`Terima kasih! Penilaian ${score}/5 tersimpan.`);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setRatingLoading(false);
     }
   }
 
@@ -380,15 +407,56 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
                   )}
                 </div>
 
-                {/* Tombol usulkan koreksi terjemahan -> masuk Antrean Kurasi */}
-                <div className="flex justify-end">
+                {/* Nilai terjemahan (1-5 bintang) + Usulkan koreksi */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {result.translation ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs text-muted-foreground">
+                        {ratedScore ? `Dinilai ${ratedScore}/5` : "Nilai hasil:"}
+                      </span>
+                      <div className="inline-flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((star) => {
+                          const active = ratedScore !== null && star <= ratedScore;
+                          return (
+                            <button
+                              key={star}
+                              type="button"
+                              disabled={ratedScore !== null || ratingLoading}
+                              onClick={() => handleRateTranslation(star)}
+                              title={`Beri nilai ${star} dari 5`}
+                              aria-label={`Beri nilai ${star} dari 5`}
+                              className={`rounded p-0.5 transition ${
+                                ratedScore === null
+                                  ? "text-muted-foreground/60 hover:scale-110 hover:text-amber-500"
+                                  : active
+                                    ? "text-amber-500"
+                                    : "text-muted-foreground/30"
+                              }`}
+                            >
+                              <Star
+                                className="h-4 w-4"
+                                fill={active ? "currentColor" : "none"}
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div />
+                  )}
+
                   <button
                     type="button"
                     onClick={openSuggestModal}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition hover:text-primary"
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                    <span>Usulkan terjemahan yang lebih tepat</span>
+                    <span>
+                      {ratedScore !== null && ratedScore <= 3
+                        ? "Bantu perbaiki terjemahan ini"
+                        : "Usulkan terjemahan yang lebih tepat"}
+                    </span>
                   </button>
                 </div>
 

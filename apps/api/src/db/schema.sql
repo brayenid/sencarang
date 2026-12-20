@@ -232,3 +232,22 @@ CREATE TABLE IF NOT EXISTS language_lessons (
 
 CREATE INDEX IF NOT EXISTS idx_language_lessons_lang
   ON language_lessons (lang_code, is_active, sort_order ASC, created_at ASC);
+
+-- -----------------------------------------------------------------------------
+-- 9. PENILAIAN AKURASI TERJEMAHAN (`translation_ratings`)
+-- Menyimpan rating skala 1-5 pasca-terjemahan untuk mengukur akurasi & reliabilitas sistem.
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS translation_ratings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  source_lang VARCHAR(32) NOT NULL,
+  target_lang VARCHAR(32) NOT NULL,
+  source_text TEXT NOT NULL,
+  translated_text TEXT NOT NULL,
+  match_type VARCHAR(32) NOT NULL,
+  score SMALLINT NOT NULL CHECK (score BETWEEN 1 AND 5),
+  user_id TEXT NULL REFERENCES "user"("id") ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_translation_ratings_lang_created
+  ON translation_ratings (source_lang, target_lang, created_at DESC);
