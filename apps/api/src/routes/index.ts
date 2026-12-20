@@ -483,6 +483,49 @@ apiRouter.patch("/curation/bulk", requireAuth, requireRole("sudo", "admin", "cur
 });
 apiRouter.patch("/curation/:id", requireAuth, requireRole("sudo", "admin", "curator"), workflowController.curateEntryHandler);
 apiRouter.patch("/curation/:id/edit", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.updateEntryHandler);
+apiRouter.patch("/dictionary/bulk-edit", requireAuth, requireRole("sudo", "admin", "curator"), async (req, res, next) => {
+  try {
+    const { items } = (req.body ?? {}) as {
+      items?: Array<{
+        id?: string;
+        sourceText?: string;
+        targetText?: string;
+        dialect?: string | null;
+        contributorNote?: string | null;
+      }>;
+    };
+    if (!Array.isArray(items) || items.length === 0) {
+      res.status(400).json({ error: "EMPTY_ITEMS", message: "Minimal ubah satu entri untuk disimpan." });
+      return;
+    }
+
+    const { normalizeText } = await import("@dayak/shared");
+    let updatedCount = 0;
+
+    for (const item of items.slice(0, 200)) {
+      const id = (item.id ?? "").trim();
+      const s = (item.sourceText ?? "").trim();
+      const t = (item.targetText ?? "").trim();
+      if (!id || !s || !t) continue;
+      const upd = await query(
+        `UPDATE translation_entries
+         SET source_text = $2,
+             normalized_source_text = $3,
+             target_text = $4,
+             dialect = $5,
+             contributor_note = COALESCE($6, contributor_note),
+             updated_at = NOW()
+         WHERE id = $1`,
+        [id, s, normalizeText(s), t, item.dialect?.trim() || null, item.contributorNote ?? null]
+      );
+      if ((upd.rowCount ?? 0) > 0) updatedCount++;
+    }
+
+    res.json({ data: { updatedCount } });
+  } catch (err) {
+    next(err);
+  }
+});
 apiRouter.delete("/curation/:id", requireAuth, requireRole("sudo", "admin", "curator"), dashboardController.deleteEntryHandler);
 
 // --- Kontributor & Detail Kontribusinya (`curator`, `admin`, `sudo`) ---

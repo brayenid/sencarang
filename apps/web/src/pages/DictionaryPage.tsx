@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Loader2, MoreHorizontal, Pencil, RotateCcw, Save, Trash2 } from "lucide-react";
 import type { LanguageItem, PaginatedResponse, UnitType } from "@dayak/shared";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { apiFetch } from "@/lib/api";
@@ -54,6 +54,13 @@ export function DictionaryPage() {
   const [deleteTarget, setDeleteTarget] = useState<DictionaryEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Mode Edit Massal (inline) — state `draftEdits` tetap terjaga saat Load More
+  const [bulkMode, setBulkMode] = useState(false);
+  const [draftEdits, setDraftEdits] = useState<
+    Record<string, { source_text: string; target_text: string; dialect: string }>
+  >({});
+  const [savingBulk, setSavingBulk] = useState(false);
+
   const canAccess = user && (user.role === "sudo" || user.role === "admin" || user.role === "curator");
 
   useEffect(() => {
@@ -80,7 +87,14 @@ export function DictionaryPage() {
         ...(search.trim() ? { search: search.trim() } : {}),
       });
       const res = await apiFetch<PaginatedResponse<DictionaryEntry>>(`/api/dictionary?${qs}`);
-      setEntries((prev) => (append ? [...prev, ...res.data] : res.data));
+      if (append) {
+        setEntries((prev) => {
+          const seen = new Set(prev.map((x) => x.id));
+          return [...prev, ...res.data.filter((x) => !seen.has(x.id))];
+        });
+      } else {
+        setEntries(res.data);
+      }
       setTotal(res.total);
       setHasMore(res.hasMore);
     } catch (e) {
@@ -141,28 +155,116 @@ export function DictionaryPage() {
     }
   }
 
+  const dirtyCount = Object.keys(draftEdits).length;
+
+  function updateBulkField(
+    entry: DictionaryEntry,
+    field: "source_text" | "target_text" | "dialect",
+    value: string
+  ) {
+    setDraftEdits((prev) => {
+      const current = prev[entry.id] ?? {
+        source_text: entry.source_text,
+        target_text: entry.target_text,
+        dialect: entry.dialect ?? "",
+      };
+      return {
+        ...prev,
+        [entry.id]: { ...current, [field]: value },
+      };
+    });
+  }
+
+  async function handleSaveBulkEdits() {
+    const items = Object.entries(draftEdits).map(([id, d]) => ({
+      id,
+      sourceText: d.source_text,
+      targetText: d.target_text,
+      dialect: d.dialect,
+    }));
+    if (items.length === 0) return;
+
+    setSavingBulk(true);
+    try {
+      const res = await apiFetch<{ data: { updatedCount: number } }>("/api/dictionary/bulk-edit", {
+        method: "PATCH",
+        body: JSON.stringify({ items }),
+      });
+      setEntries((prev) =>
+        prev.map((row) => {
+          const d = draftEdits[row.id];
+          if (!d) return row;
+          return {
+            ...row,
+            source_text: d.source_text.trim(),
+            target_text: d.target_text.trim(),
+            dialect: d.dialect.trim() || null,
+          };
+        })
+      );
+      setDraftEdits({});
+      toast.success(`Berhasil menyimpan ${res.data.updatedCount} perubahan kamus.`);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSavingBulk(false);
+    }
+  }
+
   const columns: DataTableColumn<DictionaryEntry>[] = [
     {
       key: "source_text",
       header: "Kata / Padanan Daerah",
-      render: (e) => (
-        <div>
-          <p className="font-medium text-foreground">{e.source_text}</p>
-          {e.dialect && <p className="text-xs text-muted-foreground">Dialek: {e.dialect}</p>}
-        </div>
-      ),
+      render: (e) => {
+        if (bulkMode) {
+          const d = draftEdits[e.id];
+          return (
+            <div className="space-y-1">
+              <Input
+                value={d ? d.source_text : e.source_text}
+                onChange={(ev) => updateBulkField(e, "source_text", ev.target.value)}
+                className={`h-8 text-xs ${d ? "border-primary/60 bg-secondary/40" : ""}`}
+              />
+              <Input
+                value={d ? d.dialect : (e.dialect ?? "")}
+                onChange={(ev) => updateBulkField(e, "dialect", ev.target.value)}
+                placeholder="Dialek (opsional)"
+                className="h-7 text-[11px]"
+              />
+            </div>
+          );
+        }
+        return (
+          <div>
+            <p className="font-medium text-foreground">{e.source_text}</p>
+            {e.dialect && <p className="text-xs text-muted-foreground">Dialek: {e.dialect}</p>}
+          </div>
+        );
+      },
     },
     {
       key: "target_text",
       header: "Bahasa Indonesia",
-      render: (e) => (
-        <div>
-          <p className="text-foreground">{e.target_text}</p>
-          {e.contributor_note && (
-            <p className="line-clamp-1 text-xs text-muted-foreground">{e.contributor_note}</p>
-          )}
-        </div>
-      ),
+      render: (e) => {
+        if (bulkMode) {
+          const d = draftEdits[e.id];
+          return (
+            <Input
+              value={d ? d.target_text : e.target_text}
+              onChange={(ev) => updateBulkField(e, "target_text", ev.target.value)}
+              className={`h-8 text-xs ${d ? "border-primary/60 bg-secondary/40" : ""}`}
+            />
+          );
+        }
+        return (
+          <div>
+            <p className="text-foreground">{e.target_text}</p>
+            {e.contributor_note && (
+              <p className="line-clamp-1 text-xs text-muted-foreground">{e.contributor_note}</p>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "unit_type",
@@ -205,11 +307,55 @@ export function DictionaryPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-normal tracking-tight">Kamus</h1>
-        <p className="text-sm text-muted-foreground">
-          Daftar kosakata dan padanan bahasa yang siap digunakan, diurutkan A - Z.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-normal tracking-tight">Kamus</h1>
+          <p className="text-sm text-muted-foreground">
+            Daftar kosakata dan padanan bahasa yang siap digunakan, diurutkan A - Z.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {bulkMode && dirtyCount > 0 && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-8 text-xs"
+                onClick={() => setDraftEdits({})}
+                disabled={savingBulk}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className="h-8 rounded-lg px-3 text-xs"
+                onClick={handleSaveBulkEdits}
+                disabled={savingBulk}
+              >
+                {savingBulk ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+                {savingBulk ? "Menyimpan..." : `Simpan ${dirtyCount} Perubahan`}
+              </Button>
+            </>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant={bulkMode ? "secondary" : "outline"}
+            className="h-8 rounded-lg px-3 text-xs"
+            onClick={() => setBulkMode((v) => !v)}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            {bulkMode ? "Selesai Edit Massal" : "Edit Massal"}
+          </Button>
+        </div>
       </div>
 
       {error && <Alert variant="destructive">{error}</Alert>}
