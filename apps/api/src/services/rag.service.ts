@@ -182,17 +182,33 @@ export async function translateWithRag(params: {
     }
   }
 
-  // Lengkapi dengan pencocokan per-kata (Token / Lexical Lookup) untuk kalimat multi-kata
-  // Contoh: "saya mau ke barong tongkok" -> cari juga kamus untuk "saya", "mau", "ke", dll.
-  // termasuk arti yang dipisahkan titik koma seperti "akan; ingin; mau; hampir".
-  const tokens = Array.from(
-    new Set(
-      normalized
-        .split(/\s+/)
-        .map((w) => w.replace(/[^a-z0-9'-]/g, ""))
-        .filter((w) => w.length >= 2)
-    )
-  ).slice(0, 12);
+  // Lengkapi dengan pencocokan per-kata (Token / Lexical Lookup + Stemming ringan Bahasa Indonesia)
+  // Contoh: "Dimana rumahnya Rido" -> cari juga "di mana", "rumah" (dari "rumahnya"), dll.
+  const rawTokens = normalized
+    .split(/\s+/)
+    .map((w) => w.replace(/[^a-z0-9'-]/g, ""))
+    .filter((w) => w.length >= 2);
+
+  const tokenSet = new Set<string>(rawTokens);
+  if (isReverse) {
+    const SPACED_VARIANTS: Record<string, string> = {
+      dimana: "di mana",
+      kemana: "ke mana",
+      darimana: "dari mana",
+      disini: "di sini",
+      disana: "di sana",
+    };
+    for (const w of rawTokens) {
+      if (SPACED_VARIANTS[w]) tokenSet.add(SPACED_VARIANTS[w]);
+      // Stemming akhiran ringan Bahasa Indonesia (-nya, -ku, -mu, -lah, -kah, -pun)
+      const stripped = w.replace(/(nya|ku|mu|lah|kah|pun)$/i, "");
+      if (stripped.length >= 3 && stripped !== w) {
+        tokenSet.add(stripped);
+      }
+    }
+  }
+
+  const tokens = Array.from(tokenSet).slice(0, 16);
 
   if (tokens.length > 1) {
     const tokenRes = await query<RefRow>(
