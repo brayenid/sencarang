@@ -207,3 +207,7 @@ CREATE INDEX IF NOT EXISTS idx_feedback_status_created
 
 CREATE INDEX IF NOT EXISTS idx_feedback_ip_created
   ON feedback_submissions (ip_hash, created_at DESC);
+
+-- Panduan tata bahasa per bahasa daerah (dibaca otomatis oleh AI penerjemah)
+ALTER TABLE languages
+  ADD COLUMN IF NOT EXISTS grammar_notes TEXT;

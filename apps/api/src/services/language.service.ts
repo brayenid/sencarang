@@ -26,13 +26,14 @@ export async function createLanguage(input: {
   isDefaultContribute: boolean;
   sortOrder: number;
   description?: string | null;
+  grammarNotes?: string | null;
 }): Promise<LanguageItem> {
   const res = await query<LanguageItem>(
     `INSERT INTO languages (
        code, name, direction, target_lang_default,
-       is_active, is_default_contribute, sort_order, description
+       is_active, is_default_contribute, sort_order, description, grammar_notes
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING *`,
     [
       input.code,
@@ -43,6 +44,7 @@ export async function createLanguage(input: {
       input.isDefaultContribute,
       input.sortOrder,
       input.description ?? null,
+      input.grammarNotes ?? null,
     ]
   );
   return res.rows[0];
@@ -62,6 +64,7 @@ export async function updateLanguage(
     isDefaultContribute?: boolean;
     sortOrder?: number;
     description?: string | null;
+    grammarNotes?: string | null;
   }
 ): Promise<LanguageItem | null> {
   const res = await query<LanguageItem>(
@@ -74,6 +77,7 @@ export async function updateLanguage(
        is_default_contribute = COALESCE($6, is_default_contribute),
        sort_order = COALESCE($7, sort_order),
        description = COALESCE($8, description),
+       grammar_notes = CASE WHEN $9::boolean THEN $10 ELSE grammar_notes END,
        updated_at = NOW()
      WHERE code = $1
      RETURNING *`,
@@ -86,6 +90,8 @@ export async function updateLanguage(
       input.isDefaultContribute ?? null,
       input.sortOrder ?? null,
       input.description ?? null,
+      input.grammarNotes !== undefined,
+      input.grammarNotes ?? null,
     ]
   );
   return res.rows[0] ?? null;

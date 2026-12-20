@@ -291,11 +291,13 @@ export async function translateWithRag(params: {
     };
   }
 
-  const langNamesRes = await query<{ code: string; name: string }>(
-    `SELECT code, name FROM languages WHERE code IN ($1, $2)`,
+  const langNamesRes = await query<{ code: string; name: string; grammar_notes: string | null }>(
+    `SELECT code, name, grammar_notes FROM languages WHERE code IN ($1, $2)`,
     [params.sourceLang, params.targetLang]
   );
   const langMap = new Map(langNamesRes.rows.map((r) => [r.code, r.name]));
+  const regionalGrammarNotes =
+    langNamesRes.rows.find((r) => r.code === regionalLang)?.grammar_notes ?? null;
 
   const references = combinedRows.map((r) => ({
     id: r.id,
@@ -306,11 +308,12 @@ export async function translateWithRag(params: {
     similarity: Number(r.similarity),
   }));
 
-  // Tahap 3: LLM Generation ter-grounding
+  // Tahap 3: LLM Generation ter-grounding (beserta panduan tata bahasa dari Master Bahasa)
   const translation = await generateGroundedTranslation({
     text: params.text,
     sourceLangName: langMap.get(params.sourceLang) ?? params.sourceLang,
     targetLangName: langMap.get(params.targetLang) ?? params.targetLang,
+    grammarNotes: regionalGrammarNotes,
     references,
   });
 

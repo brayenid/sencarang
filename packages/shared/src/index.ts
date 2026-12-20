@@ -59,6 +59,7 @@ export interface LanguageItem {
   is_default_contribute: boolean;
   sort_order: number;
   description: string | null;
+  grammar_notes?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -145,6 +146,7 @@ export const CreateLanguageSchema = z.object({
   isDefaultContribute: z.boolean().default(false),
   sortOrder: z.number().int().default(100),
   description: z.string().max(500).optional().nullable(),
+  grammarNotes: z.string().max(4000).optional().nullable(),
 });
 
 /** Skema validasi ubah nama/status bahasa tanpa merusak `code`. */
@@ -156,6 +158,7 @@ export const UpdateLanguageSchema = z.object({
   isDefaultContribute: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
   description: z.string().max(500).optional().nullable(),
+  grammarNotes: z.string().max(4000).optional().nullable(),
 });
 
 /** Skema validasi penambahan soal baru di Bank Soal. */
