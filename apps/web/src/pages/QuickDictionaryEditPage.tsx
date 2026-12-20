@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ArrowLeft, Loader2, RotateCcw, Save } from "lucide-react";
 import type { LanguageItem, PaginatedResponse, UnitType } from "@dayak/shared";
@@ -99,6 +99,19 @@ export function QuickDictionaryEditPage() {
     }
   }
 
+  const saveHandlerRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveHandlerRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   useEffect(() => {
     if (canAccess) {
       loadBatch(false);
@@ -170,6 +183,12 @@ export function QuickDictionaryEditPage() {
       setSaving(false);
     }
   }
+
+  saveHandlerRef.current = () => {
+    if (!saving && dirtyCount > 0) {
+      void handleSaveBatch();
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -320,7 +339,13 @@ export function QuickDictionaryEditPage() {
                 entries.map((row, idx) => {
                   const d = draftEdits[row.id];
                   const isDirty = Boolean(d);
-                  return (
+                  saveHandlerRef.current = () => {
+    if (!saving && dirtyCount > 0) {
+      void handleSaveBatch();
+    }
+  };
+
+  return (
                     <tr
                       key={row.id}
                       className={isDirty ? "bg-secondary/40" : "hover:bg-muted/20"}

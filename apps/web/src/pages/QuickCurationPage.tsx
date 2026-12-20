@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ArrowLeft, Check, CheckCheck, Loader2, Pencil, RotateCcw, Send, X } from "lucide-react";
 import type { PaginatedResponse, TranslationEntry } from "@dayak/shared";
@@ -70,6 +70,19 @@ export function QuickCurationPage() {
       else setLoading(false);
     }
   }
+
+  const saveHandlerRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveHandlerRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (canAccess) {
@@ -161,6 +174,12 @@ export function QuickCurationPage() {
       setSavingEdit(false);
     }
   }
+
+  saveHandlerRef.current = () => {
+    if (!saving && markedEntries.length > 0) {
+      void handleSaveBatch();
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -282,7 +301,13 @@ export function QuickCurationPage() {
               ) : (
                 items.map((item, idx) => {
                   const chosen = decisions[item.id];
-                  return (
+                  saveHandlerRef.current = () => {
+    if (!saving && markedEntries.length > 0) {
+      void handleSaveBatch();
+    }
+  };
+
+  return (
                     <tr
                       key={item.id}
                       className={`transition-colors ${
