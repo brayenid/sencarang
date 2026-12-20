@@ -641,8 +641,9 @@ export function ContributePage() {
                     disabled={loading}
                   >
                     <SkipForward className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    <span>Lewati</span>
-                    <span className="hidden sm:inline">Soal</span>
+                    <span>
+                      Lewati<span className="hidden sm:inline"> Soal</span>
+                    </span>
                   </Button>
                 ) : (
                   <div className="hidden sm:block" />
@@ -653,16 +654,17 @@ export function ContributePage() {
                   disabled={loading || (!isFreeProposal && !prompt)}
                 >
                   <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                  {loading
-                    ? "Mengirim..."
-                    : isMultiDraft
-                      ? `Kirim ${drafts.length}`
-                      : (
-                        <>
-                          <span>Kirim</span>
-                          <span className="hidden sm:inline">Kontribusi</span>
-                        </>
-                      )}
+                  <span>
+                    {loading ? (
+                      "Mengirim..."
+                    ) : isMultiDraft ? (
+                      `Kirim ${drafts.length}`
+                    ) : (
+                      <>
+                        Kirim<span className="hidden sm:inline"> Kontribusi</span>
+                      </>
+                    )}
+                  </span>
                 </Button>
               </div>
             </div>
