@@ -490,6 +490,7 @@ apiRouter.patch("/dictionary/bulk-edit", requireAuth, requireRole("sudo", "admin
         id?: string;
         sourceText?: string;
         targetText?: string;
+        unitType?: "word" | "phrase" | "sentence";
         dialect?: string | null;
         contributorNote?: string | null;
       }>;
@@ -500,6 +501,7 @@ apiRouter.patch("/dictionary/bulk-edit", requireAuth, requireRole("sudo", "admin
     }
 
     const { normalizeText } = await import("@dayak/shared");
+    const allowedTypes = new Set(["word", "phrase", "sentence"]);
     let updatedCount = 0;
 
     for (const item of items.slice(0, 200)) {
@@ -507,16 +509,27 @@ apiRouter.patch("/dictionary/bulk-edit", requireAuth, requireRole("sudo", "admin
       const s = (item.sourceText ?? "").trim();
       const t = (item.targetText ?? "").trim();
       if (!id || !s || !t) continue;
+      const ut = item.unitType && allowedTypes.has(item.unitType) ? item.unitType : null;
       const upd = await query(
         `UPDATE translation_entries
          SET source_text = $2,
              normalized_source_text = $3,
              target_text = $4,
-             dialect = $5,
-             contributor_note = COALESCE($6, contributor_note),
+             unit_type = COALESCE($5, unit_type),
+             dialect = $6,
+             contributor_note = CASE WHEN $7::boolean THEN $8 ELSE contributor_note END,
              updated_at = NOW()
          WHERE id = $1`,
-        [id, s, normalizeText(s), t, item.dialect?.trim() || null, item.contributorNote ?? null]
+        [
+          id,
+          s,
+          normalizeText(s),
+          t,
+          ut,
+          item.dialect?.trim() || null,
+          item.contributorNote !== undefined,
+          item.contributorNote ? item.contributorNote.trim() : null,
+        ]
       );
       if ((upd.rowCount ?? 0) > 0) updatedCount++;
     }

@@ -54,10 +54,19 @@ export function DictionaryPage() {
   const [deleteTarget, setDeleteTarget] = useState<DictionaryEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Mode Edit Massal (inline) — state `draftEdits` tetap terjaga saat Load More
+  // Mode Edit Massal (sheet padat) — state `draftEdits` tetap terjaga saat Load More
   const [bulkMode, setBulkMode] = useState(false);
   const [draftEdits, setDraftEdits] = useState<
-    Record<string, { source_text: string; target_text: string; dialect: string }>
+    Record<
+      string,
+      {
+        source_text: string;
+        target_text: string;
+        unit_type: UnitType;
+        dialect: string;
+        contributor_note: string;
+      }
+    >
   >({});
   const [savingBulk, setSavingBulk] = useState(false);
 
@@ -159,14 +168,16 @@ export function DictionaryPage() {
 
   function updateBulkField(
     entry: DictionaryEntry,
-    field: "source_text" | "target_text" | "dialect",
+    field: "source_text" | "target_text" | "unit_type" | "dialect" | "contributor_note",
     value: string
   ) {
     setDraftEdits((prev) => {
       const current = prev[entry.id] ?? {
         source_text: entry.source_text,
         target_text: entry.target_text,
+        unit_type: entry.unit_type || "word",
         dialect: entry.dialect ?? "",
+        contributor_note: entry.contributor_note ?? "",
       };
       return {
         ...prev,
@@ -180,7 +191,9 @@ export function DictionaryPage() {
       id,
       sourceText: d.source_text,
       targetText: d.target_text,
+      unitType: d.unit_type,
       dialect: d.dialect,
+      contributorNote: d.contributor_note,
     }));
     if (items.length === 0) return;
 
@@ -198,7 +211,9 @@ export function DictionaryPage() {
             ...row,
             source_text: d.source_text.trim(),
             target_text: d.target_text.trim(),
+            unit_type: d.unit_type,
             dialect: d.dialect.trim() || null,
+            contributor_note: d.contributor_note.trim() || null,
           };
         })
       );
@@ -360,6 +375,165 @@ export function DictionaryPage() {
 
       {error && <Alert variant="destructive">{error}</Alert>}
 
+      {bulkMode ? (
+        <div className="space-y-3">
+          <FilterBar
+            searchValue={search}
+            onSearchChange={setSearch}
+            onSearchSubmit={() => loadDictionary(false)}
+            searchPlaceholder="Cari kata daerah / Indonesia..."
+            activeFilterCount={(letter !== "all" ? 1 : 0) + (unitType !== "all" ? 1 : 0)}
+            onResetFilters={() => {
+              setLetter("all");
+              setUnitType("all");
+            }}
+          >
+            {languages.length > 0 && (
+              <select
+                value={selectedLang}
+                onChange={(e) => setSelectedLang(e.target.value)}
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                {languages.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              value={letter}
+              onChange={(e) => setLetter(e.target.value)}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="all">Semua Abjad</option>
+              {ALPHABETS.map((ch) => (
+                <option key={ch} value={ch.toLowerCase()}>
+                  Huruf {ch}
+                </option>
+              ))}
+            </select>
+            <select
+              value={unitType}
+              onChange={(e) => setUnitType(e.target.value)}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="all">Semua Jenis</option>
+              <option value="word">Kata</option>
+              <option value="phrase">Frasa</option>
+              <option value="sentence">Kalimat</option>
+            </select>
+          </FilterBar>
+
+          {/* Sheet Padat (gaya spreadsheet seperti /dashboard/curation/bulk) */}
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b bg-muted/50 text-[11px] font-medium text-muted-foreground">
+                    <th className="w-10 border-r px-2 py-2 text-center">#</th>
+                    <th className="w-44 border-r px-2.5 py-2">Padanan Daerah</th>
+                    <th className="w-56 border-r px-2.5 py-2">Bahasa Indonesia</th>
+                    <th className="w-28 border-r px-2.5 py-2">Jenis</th>
+                    <th className="w-36 border-r px-2.5 py-2">Dialek</th>
+                    <th className="px-2.5 py-2">Catatan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {entries.map((row, idx) => {
+                    const d = draftEdits[row.id];
+                    const isDirty = Boolean(d);
+                    return (
+                      <tr
+                        key={row.id}
+                        className={isDirty ? "bg-secondary/40" : "hover:bg-muted/20"}
+                      >
+                        <td className="border-r px-2 py-1 text-center tabular-nums text-muted-foreground">
+                          {idx + 1}
+                        </td>
+                        <td className="border-r p-0">
+                          <input
+                            type="text"
+                            value={d ? d.source_text : row.source_text}
+                            onChange={(ev) => updateBulkField(row, "source_text", ev.target.value)}
+                            className="h-8 w-full bg-transparent px-2.5 text-xs font-medium text-foreground outline-none focus:bg-background focus:ring-1 focus:ring-inset focus:ring-primary"
+                          />
+                        </td>
+                        <td className="border-r p-0">
+                          <input
+                            type="text"
+                            value={d ? d.target_text : row.target_text}
+                            onChange={(ev) => updateBulkField(row, "target_text", ev.target.value)}
+                            className="h-8 w-full bg-transparent px-2.5 text-xs text-foreground outline-none focus:bg-background focus:ring-1 focus:ring-inset focus:ring-primary"
+                          />
+                        </td>
+                        <td className="border-r p-0">
+                          <select
+                            value={d ? d.unit_type : (row.unit_type || "word")}
+                            onChange={(ev) => updateBulkField(row, "unit_type", ev.target.value)}
+                            className="h-8 w-full bg-transparent px-2 text-xs text-foreground outline-none focus:bg-background focus:ring-1 focus:ring-inset focus:ring-primary"
+                          >
+                            <option value="word">Kata</option>
+                            <option value="phrase">Frasa</option>
+                            <option value="sentence">Kalimat</option>
+                          </select>
+                        </td>
+                        <td className="border-r p-0">
+                          <input
+                            type="text"
+                            value={d ? d.dialect : (row.dialect ?? "")}
+                            onChange={(ev) => updateBulkField(row, "dialect", ev.target.value)}
+                            placeholder="Opsional"
+                            className="h-8 w-full bg-transparent px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground/50 focus:bg-background focus:ring-1 focus:ring-inset focus:ring-primary"
+                          />
+                        </td>
+                        <td className="p-0">
+                          <input
+                            type="text"
+                            value={d ? d.contributor_note : (row.contributor_note ?? "")}
+                            onChange={(ev) =>
+                              updateBulkField(row, "contributor_note", ev.target.value)
+                            }
+                            placeholder="Catatan..."
+                            className="h-8 w-full bg-transparent px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground/50 focus:bg-background focus:ring-1 focus:ring-inset focus:ring-primary"
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+              <span className="tabular-nums">
+                Menampilkan <strong className="text-foreground">{entries.length}</strong> dari{" "}
+                <strong className="text-foreground">{total}</strong> entri
+                {dirtyCount > 0 ? ` • ${dirtyCount} baris diubah` : ""}
+              </span>
+              {hasMore && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={loading}
+                  onClick={() => loadDictionary(true)}
+                  className="h-8 rounded-lg px-3 text-xs"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Memuat...
+                    </>
+                  ) : (
+                    "Muat Lebih Banyak"
+                  )}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
       <DataTable
         columns={columns}
         data={entries}
@@ -420,6 +594,7 @@ export function DictionaryPage() {
           </FilterBar>
         }
       />
+      )}
 
       {/* Modal Edit Entri Kamus */}
       <Modal
