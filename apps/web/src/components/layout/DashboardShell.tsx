@@ -34,6 +34,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/curation/bulk": "Tambah Banyak Sekaligus",
   "/dashboard/curation/quick": "Kurasi Cepat",
   "/dashboard/dictionary": "Kamus",
+  "/dashboard/dictionary/quick": "Edit Cepat Kamus",
   "/dashboard/prompts": "Bank Soal",
   "/dashboard/contributors": "Kontributor",
   "/dashboard/feedback": "Saran & Masukan",
@@ -343,6 +344,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   <PlusCircle className="h-3.5 w-3.5" />
                   <span className="sm:hidden">Soal</span>
                   <span className="hidden sm:inline">Tambah Soal</span>
+                </Button>
+              )}
+              {location.pathname === "/dashboard/dictionary" && isCurator && (
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1 rounded-lg px-2 text-xs sm:gap-1.5 sm:px-3 sm:text-sm"
+                >
+                  <Link to="/dashboard/dictionary/quick">
+                    <Sheet className="h-3.5 w-3.5" />
+                    <span className="sm:hidden">Edit Cepat</span>
+                    <span className="hidden sm:inline">Edit Cepat Kamus</span>
+                  </Link>
                 </Button>
               )}
               {location.pathname === "/dashboard/curation" && isCurator && (

@@ -24,6 +24,7 @@ import { AboutPage } from "@/pages/AboutPage";
 import { FeedbackPage } from "@/pages/FeedbackPage";
 import { FeedbackDashboardPage } from "@/pages/FeedbackDashboardPage";
 import { DictionaryPage } from "@/pages/DictionaryPage";
+import { QuickDictionaryEditPage } from "@/pages/QuickDictionaryEditPage";
 import { ContributePage } from "@/pages/ContributePage";
 import { TranslatePage } from "@/pages/TranslatePage";
 import { LoginPage } from "@/pages/LoginPage";
@@ -391,6 +392,14 @@ export function App() {
           element={
             <DashboardShell>
               <DictionaryPage />
+            </DashboardShell>
+          }
+        />
+        <Route
+          path="/dashboard/dictionary/quick"
+          element={
+            <DashboardShell>
+              <QuickDictionaryEditPage />
             </DashboardShell>
           }
         />
