@@ -197,29 +197,60 @@ export async function translateWithRag(params: {
   if (tokens.length > 1) {
     const tokenRes = await query<RefRow>(
       isReverse
-        ? `SELECT DISTINCT ON (t.token)
-             e.id,
-             e.source_text,
-             e.target_text,
-             e.dialect,
-             e.contributor_note,
-             CASE
-               WHEN LOWER(TRIM(e.target_text)) = t.token THEN 0.92
-               ELSE 0.78
-             END::float AS similarity
-           FROM unnest($2::text[]) AS t(token)
-           JOIN translation_entries e
-             ON e.status = 'verified'
-            AND e.source_lang = $1
-            AND e.target_lang = 'id'
-            AND (
-              LOWER(TRIM(e.target_text)) = t.token
-              OR LOWER(e.target_text) ~ ('\\m' || t.token || '\\M')
-            )
-           ORDER BY t.token,
-                    (LOWER(TRIM(e.target_text)) = t.token) DESC,
-                    LENGTH(e.target_text) ASC
-           LIMIT 12`
+        ? `WITH ranked AS (
+             SELECT
+               e.id,
+               e.source_text,
+               e.target_text,
+               e.dialect,
+               e.contributor_note,
+               CASE
+                 WHEN LOWER(TRIM(e.target_text)) = t.token THEN 1
+                 WHEN EXISTS (
+                   SELECT 1
+                   FROM regexp_split_to_table(LOWER(e.target_text), '\\s*[;,]\\s*') AS part
+                   WHERE TRIM(part) = t.token
+                 ) THEN 2
+                 ELSE 3
+               END AS match_rank,
+               CASE
+                 WHEN LOWER(TRIM(e.target_text)) = t.token THEN 0.95
+                 WHEN EXISTS (
+                   SELECT 1
+                   FROM regexp_split_to_table(LOWER(e.target_text), '\\s*[;,]\\s*') AS part
+                   WHERE TRIM(part) = t.token
+                 ) THEN 0.88
+                 ELSE 0.72
+               END::float AS similarity,
+               ROW_NUMBER() OVER (
+                 PARTITION BY t.token
+                 ORDER BY
+                   CASE
+                     WHEN LOWER(TRIM(e.target_text)) = t.token THEN 1
+                     WHEN EXISTS (
+                       SELECT 1
+                       FROM regexp_split_to_table(LOWER(e.target_text), '\\s*[;,]\\s*') AS part
+                       WHERE TRIM(part) = t.token
+                     ) THEN 2
+                     ELSE 3
+                   END ASC,
+                   LENGTH(e.target_text) ASC
+               ) AS rn
+             FROM unnest($2::text[]) AS t(token)
+             JOIN translation_entries e
+               ON e.status = 'verified'
+              AND e.source_lang = $1
+              AND e.target_lang = 'id'
+              AND (
+                LOWER(TRIM(e.target_text)) = t.token
+                OR LOWER(e.target_text) ~ ('\\m' || t.token || '\\M')
+              )
+           )
+           SELECT id, source_text, target_text, dialect, contributor_note, similarity
+           FROM ranked
+           WHERE rn <= 2
+           ORDER BY match_rank ASC, similarity DESC
+           LIMIT 20`
         : `SELECT DISTINCT ON (e.normalized_source_text)
              e.id,
              e.source_text,
@@ -233,7 +264,7 @@ export async function translateWithRag(params: {
              AND e.target_lang = 'id'
              AND e.normalized_source_text = ANY($2::text[])
            ORDER BY e.normalized_source_text, e.created_at DESC
-           LIMIT 12`,
+           LIMIT 16`,
       [regionalLang, tokens]
     );
 
@@ -244,7 +275,7 @@ export async function translateWithRag(params: {
     }
   }
 
-  const maxRefs = Math.max(settings.ragTopK, tokens.length + 3);
+  const maxRefs = Math.max(settings.ragTopK, tokens.length * 2 + 3);
   const combinedRows = Array.from(mergedMap.values())
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, maxRefs);
