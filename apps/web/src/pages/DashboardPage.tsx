@@ -1328,34 +1328,15 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
               />
             </div>
             {editingLang.code !== "id" && (
-              <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-lang-grammar">Panduan Tata Bahasa untuk AI (Opsional)</Label>
-                  <Textarea
-                    id="edit-lang-grammar"
-                    rows={5}
-                    value={editingLang.grammar_notes ?? ""}
-                    onChange={(e) =>
-                      setEditingLang({ ...editingLang, grammar_notes: e.target.value })
-                    }
-                    placeholder="Contoh aturan ringkas:&#10;- Kepemilikan: [benda] + ap (saya), misal nyaman ap = nama saya&#10;- Negasi: dolaq / bogaai diletakkan sebelum kata kerja&#10;- Kata ganti orang: akuq / ap (saya), koq (kamu)"
-                    className="resize-y text-xs leading-relaxed"
-                  />
-                  <p className="text-[11px] text-muted-foreground">
-                    Panduan ini otomatis dibaca oleh AI penerjemah saat menerjemahkan bahasa ini.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    id="edit-lang-active"
-                    type="checkbox"
-                    checked={editingLang.is_active}
-                    onChange={(e) => setEditingLang({ ...editingLang, is_active: e.target.checked })}
-                  />
-                  <Label htmlFor="edit-lang-active">Aktif untuk kontribusi publik</Label>
-                </div>
-              </>
+              <div className="flex items-center gap-2">
+                <input
+                  id="edit-lang-active"
+                  type="checkbox"
+                  checked={editingLang.is_active}
+                  onChange={(e) => setEditingLang({ ...editingLang, is_active: e.target.checked })}
+                />
+                <Label htmlFor="edit-lang-active">Aktif untuk kontribusi publik</Label>
+              </div>
             )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setEditingLang(null)}>

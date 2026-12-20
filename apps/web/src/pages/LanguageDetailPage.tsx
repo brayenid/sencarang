@@ -57,10 +57,9 @@ export function LanguageDetailPage() {
   const [lessons, setLessons] = useState<LanguageLesson[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Form Pengaturan & Aturan Inti
+  // Form Pengaturan Bahasa
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [grammarNotes, setGrammarNotes] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [savingLang, setSavingLang] = useState(false);
 
@@ -95,7 +94,6 @@ export function LanguageDetailPage() {
       setLessons(res.data.lessons);
       setName(l.name);
       setDescription(l.description ?? "");
-      setGrammarNotes(l.grammar_notes ?? "");
       setIsActive(l.is_active);
     } catch (err) {
       toast.error((err as Error).message);
@@ -124,11 +122,10 @@ export function LanguageDetailPage() {
         body: JSON.stringify({
           name: name.trim(),
           description: description.trim() || null,
-          grammarNotes: grammarNotes.trim() || null,
           isActive,
         }),
       });
-      toast.success("Pengaturan bahasa & aturan inti tersimpan.");
+      toast.success("Pengaturan bahasa tersimpan.");
       await loadDetail();
     } catch (err) {
       toast.error((err as Error).message);
@@ -329,11 +326,11 @@ export function LanguageDetailPage() {
         )}
       </Card>
 
-      {/* 2. Pengaturan Umum & Aturan Inti */}
+      {/* 2. Pengaturan Umum Bahasa */}
       <Card className="space-y-4 p-5">
         <div className="flex items-center gap-2 font-medium">
           <BookOpen className="h-4 w-4 text-primary" />
-          <span>Pengaturan &amp; Aturan Inti Bahasa</span>
+          <span>Pengaturan Bahasa</span>
         </div>
 
         <form onSubmit={handleSaveLanguage} className="space-y-4">
@@ -356,18 +353,6 @@ export function LanguageDetailPage() {
                 placeholder="Misal: Bahasa daerah wilayah Kutai Barat"
               />
             </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="lang-detail-grammar">Aturan Inti Tata Bahasa (Selalu Dibaca AI)</Label>
-            <Textarea
-              id="lang-detail-grammar"
-              rows={4}
-              value={grammarNotes}
-              onChange={(e) => setGrammarNotes(e.target.value)}
-              placeholder="Ringkasan singkat struktur utama bahasa ini..."
-              className="resize-y text-xs leading-relaxed"
-            />
           </div>
 
           {lang.code !== "id" && (
