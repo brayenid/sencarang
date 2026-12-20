@@ -291,10 +291,20 @@ export async function translateWithRag(params: {
     };
   }
 
-  const langNamesRes = await query<{ code: string; name: string; grammar_notes: string | null }>(
-    `SELECT code, name, grammar_notes FROM languages WHERE code IN ($1, $2)`,
-    [params.sourceLang, params.targetLang]
-  );
+  const [langNamesRes, lessonsRes] = await Promise.all([
+    query<{ code: string; name: string; grammar_notes: string | null }>(
+      `SELECT code, name, grammar_notes FROM languages WHERE code IN ($1, $2)`,
+      [params.sourceLang, params.targetLang]
+    ),
+    query<{ topic: string; title: string; content: string; examples: string | null }>(
+      `SELECT topic, title, content, examples
+       FROM language_lessons
+       WHERE lang_code = $1 AND is_active = TRUE
+       ORDER BY sort_order ASC, created_at ASC
+       LIMIT 8`,
+      [regionalLang]
+    ),
+  ]);
   const langMap = new Map(langNamesRes.rows.map((r) => [r.code, r.name]));
   const regionalGrammarNotes =
     langNamesRes.rows.find((r) => r.code === regionalLang)?.grammar_notes ?? null;
@@ -308,12 +318,13 @@ export async function translateWithRag(params: {
     similarity: Number(r.similarity),
   }));
 
-  // Tahap 3: LLM Generation ter-grounding (beserta panduan tata bahasa dari Master Bahasa)
+  // Tahap 3: LLM Generation ter-grounding (beserta panduan tata bahasa & materi Ruang Sekolah)
   const translation = await generateGroundedTranslation({
     text: params.text,
     sourceLangName: langMap.get(params.sourceLang) ?? params.sourceLang,
     targetLangName: langMap.get(params.targetLang) ?? params.targetLang,
     grammarNotes: regionalGrammarNotes,
+    lessons: lessonsRes.rows,
     references,
   });
 

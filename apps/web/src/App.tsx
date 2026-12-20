@@ -32,6 +32,7 @@ import { DashboardPage } from "@/pages/DashboardPage";
 import { PromptDetailPage } from "@/pages/PromptDetailPage";
 import { ContributorsPage } from "@/pages/ContributorsPage";
 import { ContributorDetailPage } from "@/pages/ContributorDetailPage";
+import { LanguageDetailPage } from "@/pages/LanguageDetailPage";
 import { BulkContributePage } from "@/pages/BulkContributePage";
 import { QuickCurationPage } from "@/pages/QuickCurationPage";
 import { SystemTestPage } from "@/pages/SystemTestPage";
@@ -446,6 +447,14 @@ export function App() {
           element={
             <DashboardShell>
               <DashboardPage section="languages" />
+            </DashboardShell>
+          }
+        />
+        <Route
+          path="/dashboard/languages/:code"
+          element={
+            <DashboardShell>
+              <LanguageDetailPage />
             </DashboardShell>
           }
         />

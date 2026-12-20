@@ -772,7 +772,14 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
     {
       key: "name",
       header: "Nama Tampilan",
-      render: (l) => <span className="font-medium">{l.name}</span>,
+      render: (l) => (
+        <Link
+          to={`/dashboard/languages/${l.code}`}
+          className="font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
+        >
+          {l.name}
+        </Link>
+      ),
     },
     {
       key: "status",
@@ -788,7 +795,10 @@ export function DashboardPage({ section = "overview" }: { section?: DashboardSec
       header: "Aksi",
       align: "right",
       render: (l) => (
-        <div className="inline-flex gap-1">
+        <div className="inline-flex items-center gap-1">
+          <Button asChild size="sm" variant="outline" className="h-8 rounded-lg px-2.5 text-xs">
+            <Link to={`/dashboard/languages/${l.code}`}>Ruang Sekolah</Link>
+          </Button>
           <Button size="sm" variant="ghost" onClick={() => setEditingLang({ ...l })}>
             <Pencil className="h-3.5 w-3.5" />
           </Button>

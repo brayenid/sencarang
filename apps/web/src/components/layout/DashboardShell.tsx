@@ -91,9 +91,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     ? "Detail & Keterkaitan Soal"
     : location.pathname.startsWith("/dashboard/contributors/")
       ? "Detail Kontributor"
-      : location.pathname === "/dashboard/history" && isAdmin
-        ? "Semua Riwayat Kontribusi"
-        : (PAGE_TITLES[location.pathname] ?? "Dashboard");
+      : location.pathname.startsWith("/dashboard/languages/")
+        ? "Detail Bahasa & Ruang Sekolah"
+        : location.pathname === "/dashboard/history" && isAdmin
+          ? "Semua Riwayat Kontribusi"
+          : (PAGE_TITLES[location.pathname] ?? "Dashboard");
 
   const mainNav = [
     { to: "/dashboard", label: "Ringkasan", icon: LayoutDashboard, show: true },

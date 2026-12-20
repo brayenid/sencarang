@@ -98,6 +98,12 @@ export async function generateGroundedTranslation(params: {
   sourceLangName: string;
   targetLangName: string;
   grammarNotes?: string | null;
+  lessons?: Array<{
+    topic: string;
+    title: string;
+    content: string;
+    examples: string | null;
+  }>;
   references: Array<{
     sourceText: string;
     targetText: string;
@@ -114,8 +120,20 @@ export async function generateGroundedTranslation(params: {
     .join("\n");
 
   const grammarSection = params.grammarNotes?.trim()
-    ? ["", "PANDUAN TATA BAHASA:", params.grammarNotes.trim()]
+    ? ["", "ATURAN INTI TATA BAHASA:", params.grammarNotes.trim()]
     : [];
+
+  const lessonsSection =
+    params.lessons && params.lessons.length > 0
+      ? [
+          "",
+          "MATERI RUANG SEKOLAH BAHASA:",
+          ...params.lessons.map(
+            (l, i) =>
+              `${i + 1}. [${l.topic}] ${l.title}: ${l.content}${l.examples ? ` (Contoh: ${l.examples})` : ""}`
+          ),
+        ]
+      : [];
 
   const prompt = [
     `Anda adalah penerjemah pelestarian bahasa daerah (${params.sourceLangName} -> ${params.targetLangName}).`,
@@ -126,6 +144,7 @@ export async function generateGroundedTranslation(params: {
     "4. Jawab HANYA dengan teks hasil terjemahannya saja secara langsung — TANPA kata pengantar, TANPA penjelasan, TANPA tanda kutip.",
     "5. Hanya jika rujukan benar-benar tidak cukup untuk menerjemahkan, tuliskan singkat bagian mana yang belum tersedia.",
     ...grammarSection,
+    ...lessonsSection,
     "",
     "RUJUKAN TERVERIFIKASI:",
     contextLines,

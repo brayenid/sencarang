@@ -271,8 +271,119 @@ apiRouter.get("/contributions/mine", requireAuth, dashboardController.getMyContr
 apiRouter.patch("/contributions/mine/:id", requireAuth, dashboardController.updateOwnEntryHandler);
 apiRouter.delete("/contributions/mine/:id", requireAuth, dashboardController.deleteOwnEntryHandler);
 
-// --- Master Bahasa (Publik baca, Sudo & Admin tulis/hapus) ---
+// --- Master Bahasa & Ruang Sekolah AI (Publik baca, Sudo & Admin tulis/hapus) ---
 apiRouter.get("/languages", languageController.getLanguages);
+apiRouter.get("/languages/:code", requireAuth, requireRole("sudo", "admin"), async (req, res, next) => {
+  try {
+    const code = String(req.params.code);
+    const langRes = await query(`SELECT * FROM languages WHERE code = $1`, [code]);
+    if (langRes.rows.length === 0) {
+      res.status(404).json({ error: "NOT_FOUND", message: "Bahasa tidak ditemukan." });
+      return;
+    }
+    const [statsRes, lessonsRes] = await Promise.all([
+      query<{ verified_count: number; sentence_count: number }>(
+        `SELECT
+           COUNT(*) FILTER (WHERE status = 'verified')::int AS verified_count,
+           COUNT(*) FILTER (WHERE status = 'verified' AND unit_type = 'sentence')::int AS sentence_count
+         FROM translation_entries
+         WHERE source_lang = $1`,
+        [code]
+      ),
+      query(
+        `SELECT * FROM language_lessons WHERE lang_code = $1 ORDER BY sort_order ASC, created_at ASC`,
+        [code]
+      ),
+    ]);
+    res.json({
+      data: {
+        language: langRes.rows[0],
+        stats: statsRes.rows[0] ?? { verified_count: 0, sentence_count: 0 },
+        lessons: lessonsRes.rows,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+apiRouter.post("/languages/:code/lessons", requireAuth, requireRole("sudo", "admin"), async (req, res, next) => {
+  try {
+    const code = String(req.params.code);
+    const { topic = "tata_bahasa", title, content, examples, isActive = true } = (req.body ?? {}) as {
+      topic?: string;
+      title?: string;
+      content?: string;
+      examples?: string;
+      isActive?: boolean;
+    };
+    const cleanTitle = (title ?? "").trim();
+    const cleanContent = (content ?? "").trim();
+    if (!cleanTitle || !cleanContent) {
+      res.status(400).json({ error: "INVALID_INPUT", message: "Judul dan isi materi wajib diisi." });
+      return;
+    }
+    const inserted = await query(
+      `INSERT INTO language_lessons (lang_code, topic, title, content, examples, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING *`,
+      [code, topic.trim() || "tata_bahasa", cleanTitle.slice(0, 160), cleanContent, examples?.trim() || null, Boolean(isActive)]
+    );
+    res.status(201).json({ data: inserted.rows[0] });
+  } catch (err) {
+    next(err);
+  }
+});
+apiRouter.patch("/languages/:code/lessons/:id", requireAuth, requireRole("sudo", "admin"), async (req, res, next) => {
+  try {
+    const code = String(req.params.code);
+    const id = String(req.params.id);
+    const { topic, title, content, examples, isActive } = (req.body ?? {}) as {
+      topic?: string;
+      title?: string;
+      content?: string;
+      examples?: string | null;
+      isActive?: boolean;
+    };
+    const updated = await query(
+      `UPDATE language_lessons
+       SET topic = COALESCE($3, topic),
+           title = COALESCE($4, title),
+           content = COALESCE($5, content),
+           examples = CASE WHEN $6::boolean THEN $7 ELSE examples END,
+           is_active = COALESCE($8, is_active),
+           updated_at = NOW()
+       WHERE id = $1 AND lang_code = $2
+       RETURNING *`,
+      [
+        id,
+        code,
+        topic !== undefined ? topic.trim() : null,
+        title !== undefined ? title.trim().slice(0, 160) : null,
+        content !== undefined ? content.trim() : null,
+        examples !== undefined,
+        examples ? examples.trim() : null,
+        isActive !== undefined ? Boolean(isActive) : null,
+      ]
+    );
+    if (updated.rows.length === 0) {
+      res.status(404).json({ error: "NOT_FOUND", message: "Materi tidak ditemukan." });
+      return;
+    }
+    res.json({ data: updated.rows[0] });
+  } catch (err) {
+    next(err);
+  }
+});
+apiRouter.delete("/languages/:code/lessons/:id", requireAuth, requireRole("sudo", "admin"), async (req, res, next) => {
+  try {
+    const code = String(req.params.code);
+    const id = String(req.params.id);
+    await query(`DELETE FROM language_lessons WHERE id = $1 AND lang_code = $2`, [id, code]);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
 apiRouter.post("/languages", requireAuth, requireRole("sudo", "admin"), languageController.postLanguage);
 apiRouter.patch("/languages/:code", requireAuth, requireRole("sudo", "admin"), languageController.patchLanguage);
 apiRouter.delete("/languages/:code", requireAuth, requireRole("sudo", "admin"), dashboardController.deleteLanguageHandler);

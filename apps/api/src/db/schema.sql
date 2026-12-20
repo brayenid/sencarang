@@ -211,3 +211,24 @@ CREATE INDEX IF NOT EXISTS idx_feedback_ip_created
 -- Panduan tata bahasa per bahasa daerah (dibaca otomatis oleh AI penerjemah)
 ALTER TABLE languages
   ADD COLUMN IF NOT EXISTS grammar_notes TEXT;
+
+-- -----------------------------------------------------------------------------
+-- 8. RUANG SEKOLAH AI PER BAHASA (`language_lessons`)
+-- Menyimpan materi/bab pelajaran terstruktur (tata bahasa, imbuhan, dialek, sapaan, dll.)
+-- yang dibaca otomatis oleh AI saat menerjemahkan bahasa daerah terkait.
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS language_lessons (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  lang_code VARCHAR(32) NOT NULL REFERENCES languages(code) ON UPDATE CASCADE ON DELETE CASCADE,
+  topic VARCHAR(64) NOT NULL DEFAULT 'tata_bahasa',
+  title VARCHAR(160) NOT NULL,
+  content TEXT NOT NULL,
+  examples TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order INT NOT NULL DEFAULT 100,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_language_lessons_lang
+  ON language_lessons (lang_code, is_active, sort_order ASC, created_at ASC);
