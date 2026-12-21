@@ -169,3 +169,25 @@ export async function generateGroundedTranslation(params: {
 export async function pingGeminiGeneration(): Promise<string | null> {
   return runGeneration("Balas tepat satu kata: OK");
 }
+
+/**
+ * Membakukan kalimat Bahasa Indonesia (typo, singkatan, bahasa gaul -> bentuk baku KBBI)
+ * sebelum pencarian kamus agar padanan seperti "cowo" -> "laki-laki" atau "gak" -> "tidak"
+ * ikut ditemukan di database tanpa perlu hardcode.
+ */
+export async function normalizeIndonesianForLookup(text: string): Promise<string | null> {
+  const prompt = [
+    "Ubah teks Bahasa Indonesia berikut menjadi bentuk Bahasa Indonesia baku dan ejaan standar untuk pencarian kamus.",
+    "Aturan:",
+    "1. Perbaiki typo, singkatan, dan bahasa gaul ke kata baku yang paling umum di kamus (misal: cowo/cowok -> laki-laki, cewe/cewek -> perempuan, gak/ga/nggak -> tidak, yg -> yang, udh -> sudah, blm -> belum).",
+    "2. Pertahankan nama orang, nama tempat, dan makna asli kalimat.",
+    "3. Balas HANYA hasil kalimat bakunya saja tanpa penjelasan atau tanda kutip.",
+    "",
+    `Teks: ${text}`,
+  ].join("\n");
+
+  const reply = await runGeneration(prompt);
+  if (!reply) return null;
+  const cleaned = reply.replace(/^["'`]+|["'`]+$/g, "").trim();
+  return cleaned || null;
+}

@@ -1,6 +1,10 @@
 import { normalizeText, type TranslateResponse } from "@dayak/shared";
 import { query, toPgVector } from "../config/db.js";
-import { generateEmbedding, generateGroundedTranslation } from "./gemini.service.js";
+import {
+  generateEmbedding,
+  generateGroundedTranslation,
+  normalizeIndonesianForLookup,
+} from "./gemini.service.js";
 import { getAiSettings } from "./settings.service.js";
 
 /**
@@ -101,11 +105,26 @@ async function translateSingleLine(params: {
     similarity: Number(r.sim),
   }));
 
-  // Tahap 2: Hybrid Retrieval (pgvector Similarity + pg_trgm Lexical/Frasa Fallback)
-  // Menggabungkan hasil vektor dan kemiripan teks agar kalimat dengan nama orang (misal "Nama saya brayen")
-  // atau entri yang belum sempat di-embed tetap bisa memanfaatkan rujukan kamus terverifikasi.
+  // Tahap 2: Hybrid Retrieval (AI Query Normalization + pgvector + pg_trgm + Token Lookup)
+  // Untuk arah ID -> Daerah, bakukan dulu bahasa gaul/typo lewat AI (misal "cowo" -> "laki-laki")
+  // agar kata baku di kamus ikut ditemukan sebagai rujukan.
   const settings = await getAiSettings();
-  const queryEmbedding = await generateEmbedding(params.text);
+  let lookupText = params.text;
+  let lookupNormalized = normalized;
+
+  if (isReverse) {
+    try {
+      const standardized = await normalizeIndonesianForLookup(params.text);
+      if (standardized) {
+        lookupText = standardized;
+        lookupNormalized = normalizeText(standardized);
+      }
+    } catch {
+      // fallback ke teks asli jika pembakuan gagal
+    }
+  }
+
+  const queryEmbedding = await generateEmbedding(lookupText);
 
   type RefRow = {
     id: string;
@@ -184,9 +203,10 @@ async function translateSingleLine(params: {
     }
   }
 
-  // Lengkapi dengan pencocokan per-kata (Token / Lexical Lookup + Stemming ringan Bahasa Indonesia)
-  // Contoh: "Dimana rumahnya Rido" -> cari juga "di mana", "rumah" (dari "rumahnya"), dll.
-  const rawTokens = normalized
+  // Lengkapi dengan pencocokan per-kata (Token / Lexical Lookup + kata hasil pembakuan AI)
+  const combinedSourceForTokens =
+    lookupNormalized !== normalized ? `${normalized} ${lookupNormalized}` : normalized;
+  const rawTokens = combinedSourceForTokens
     .split(/\s+/)
     .map((w) => w.replace(/[^a-z0-9'-]/g, ""))
     .filter((w) => w.length >= 2);
@@ -210,7 +230,7 @@ async function translateSingleLine(params: {
     }
   }
 
-  const tokens = Array.from(tokenSet).slice(0, 16);
+  const tokens = Array.from(tokenSet).slice(0, 20);
 
   if (tokens.length > 1) {
     const tokenRes = await query<RefRow>(
