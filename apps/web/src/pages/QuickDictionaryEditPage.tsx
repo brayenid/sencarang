@@ -249,7 +249,7 @@ export function QuickDictionaryEditPage() {
         searchValue={search}
         onSearchChange={setSearch}
         onSearchSubmit={() => loadBatch(false)}
-        searchPlaceholder="Cari kata daerah / Indonesia..."
+        searchPlaceholder="Cari padanan, arti Indonesia, atau catatan..."
         activeFilterCount={
           (letter !== "all" ? 1 : 0) + (unitType !== "all" ? 1 : 0) + (batchSize !== 50 ? 1 : 0)
         }

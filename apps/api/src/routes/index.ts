@@ -85,7 +85,13 @@ apiRouter.get("/dictionary", requireAuth, requireRole("sudo", "admin", "curator"
            AND ($1::text IS NULL OR source_lang = $1)
            AND ($2::text IS NULL OR normalized_source_text LIKE $2 || '%')
            AND ($3::text IS NULL OR unit_type = $3)
-           AND ($4::text IS NULL OR source_text ILIKE '%' || $4 || '%' OR target_text ILIKE '%' || $4 || '%')
+           AND (
+             $4::text IS NULL
+             OR source_text ILIKE '%' || $4 || '%'
+             OR target_text ILIKE '%' || $4 || '%'
+             OR contributor_note ILIKE '%' || $4 || '%'
+             OR dialect ILIKE '%' || $4 || '%'
+           )
          ORDER BY normalized_source_text ASC, target_text ASC
          LIMIT $5 OFFSET $6`,
         [lang, letter, unitType, search, limit, offset]
@@ -97,7 +103,13 @@ apiRouter.get("/dictionary", requireAuth, requireRole("sudo", "admin", "curator"
            AND ($1::text IS NULL OR source_lang = $1)
            AND ($2::text IS NULL OR normalized_source_text LIKE $2 || '%')
            AND ($3::text IS NULL OR unit_type = $3)
-           AND ($4::text IS NULL OR source_text ILIKE '%' || $4 || '%' OR target_text ILIKE '%' || $4 || '%')`,
+           AND (
+             $4::text IS NULL
+             OR source_text ILIKE '%' || $4 || '%'
+             OR target_text ILIKE '%' || $4 || '%'
+             OR contributor_note ILIKE '%' || $4 || '%'
+             OR dialect ILIKE '%' || $4 || '%'
+           )`,
         [lang, letter, unitType, search]
       ),
     ]);

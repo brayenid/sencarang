@@ -24,9 +24,10 @@ async function translateSingleLine(params: {
     source_text: string;
     target_text: string;
     dialect: string | null;
+    contributor_note: string | null;
   }>(
     isReverse
-      ? `SELECT id, source_text, target_text, dialect
+      ? `SELECT id, source_text, target_text, dialect, contributor_note
          FROM translation_entries
          WHERE status = 'verified'
            AND source_lang = $1
@@ -34,7 +35,7 @@ async function translateSingleLine(params: {
            AND LOWER(TRIM(target_text)) = $2
          ORDER BY reviewed_at DESC NULLS LAST
          LIMIT 5`
-      : `SELECT id, source_text, target_text, dialect
+      : `SELECT id, source_text, target_text, dialect, contributor_note
          FROM translation_entries
          WHERE status = 'verified'
            AND source_lang = $1
@@ -56,6 +57,7 @@ async function translateSingleLine(params: {
         sourceText: isReverse ? r.target_text : r.source_text,
         targetText: isReverse ? r.source_text : r.target_text,
         dialect: r.dialect,
+        note: r.contributor_note,
         similarity: 1.0,
       })),
     };
