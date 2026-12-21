@@ -154,7 +154,7 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
     if (!text.trim() || !inlineEdit.trim() || savingVerify) return;
     setSavingVerify(true);
     try {
-      const res = await apiFetch<{ data: { savedCount: number } }>("/api/translate/verify-correction", {
+      const res = await apiFetch<{ data: { savedCount: number; skippedCount?: number } }>("/api/translate/verify-correction", {
         method: "POST",
         body: JSON.stringify({
           sourceLang,
@@ -163,11 +163,14 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
           correctedText: inlineEdit.trim(),
         }),
       });
-      toast.success(
-        res.data.savedCount > 1
-          ? `${res.data.savedCount} baris perbaikan langsung disimpan & verified!`
-          : "Perbaikan langsung disimpan & verified ke kamus!"
-      );
+      const skipped = res.data.skippedCount ?? 0;
+      if (res.data.savedCount === 0 && skipped > 0) {
+        toast.success("Perbaikan ini sudah ada di kamus (tidak diduplikasi).");
+      } else {
+        toast.success(
+          `${res.data.savedCount} kalimat disimpan & verified${skipped > 0 ? `, ${skipped} sudah ada` : ""}. Langsung dipakai penerjemah.`
+        );
+      }
     } catch (err) {
       toast.error((err as Error).message);
     } finally {

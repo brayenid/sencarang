@@ -9,7 +9,7 @@ import { getAiSettings } from "./settings.service.js";
  * 2. Vector Similarity Search (`pgvector`) pada entri `verified`.
  * 3. LLM Generation (Gemini) dengan grounding ketat pada hasil pencarian.
  */
-export async function translateWithRag(params: {
+async function translateSingleLine(params: {
   text: string;
   sourceLang: string;
   targetLang: string;
@@ -291,7 +291,41 @@ export async function translateWithRag(params: {
     }
   }
 
-  const maxRefs = Math.max(settings.ragTopK, tokens.length * 2 + 3);
+  // Contoh POLA KALIMAT: ambil beberapa kalimat/frasa terverifikasi yang paling mirip strukturnya
+  // agar AI menirukan susunan kalimat (bukan hanya kosakata) dari koreksi & kontribusi sebelumnya.
+  if (rawTokens.length >= 3) {
+    const patternRes = await query<RefRow>(
+      isReverse
+        ? `SELECT id, source_text, target_text, dialect, contributor_note,
+                  similarity(LOWER(target_text), $2)::float AS similarity
+           FROM translation_entries
+           WHERE status = 'verified'
+             AND source_lang = $1
+             AND target_lang = 'id'
+             AND unit_type IN ('sentence', 'phrase')
+             AND similarity(LOWER(target_text), $2) >= 0.2
+           ORDER BY similarity DESC
+           LIMIT 3`
+        : `SELECT id, source_text, target_text, dialect, contributor_note,
+                  similarity(normalized_source_text, $2)::float AS similarity
+           FROM translation_entries
+           WHERE status = 'verified'
+             AND source_lang = $1
+             AND target_lang = 'id'
+             AND unit_type IN ('sentence', 'phrase')
+             AND similarity(normalized_source_text, $2) >= 0.2
+           ORDER BY similarity DESC
+           LIMIT 3`,
+      [regionalLang, normalized]
+    );
+    for (const row of patternRes.rows) {
+      if (!mergedMap.has(row.id)) {
+        mergedMap.set(row.id, { ...row, similarity: Number(row.similarity) });
+      }
+    }
+  }
+
+  const maxRefs = Math.max(settings.ragTopK, tokens.length * 2 + 3) + 3;
   const combinedRows = Array.from(mergedMap.values())
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, maxRefs);
@@ -350,5 +384,67 @@ export async function translateWithRag(params: {
     confidence: references[0]?.similarity ?? 0,
     references,
     typoSuggestions,
+  };
+}
+
+
+/**
+ * Pintu masuk penerjemahan: jika input berisi beberapa baris, setiap baris diterjemahkan
+ * terpisah (Exact Match per kalimat tetap bekerja untuk koreksi yang sudah `verified`),
+ * lalu hasilnya digabung kembali baris per baris.
+ */
+export async function translateWithRag(params: {
+  text: string;
+  sourceLang: string;
+  targetLang: string;
+}): Promise<TranslateResponse> {
+  const lines = params.text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length <= 1) {
+    return translateSingleLine({ ...params, text: lines[0] ?? params.text });
+  }
+
+  const limited = lines.slice(0, 12);
+  const results: TranslateResponse[] = [];
+  const CHUNK = 4;
+  for (let i = 0; i < limited.length; i += CHUNK) {
+    const chunk = limited.slice(i, i + CHUNK);
+    const part = await Promise.all(
+      chunk.map((line) => translateSingleLine({ ...params, text: line }))
+    );
+    results.push(...part);
+  }
+
+  const translation = results.map((r) => r.translation || "[belum tersedia]").join("\n");
+
+  const allExact = results.every((r) => r.matchType === "exact");
+  const noneUseful = results.every((r) => r.matchType === "no_verified_context");
+  const matchType = allExact ? "exact" : noneUseful ? "no_verified_context" : "rag_llm";
+
+  const seen = new Set<string>();
+  const references = results
+    .flatMap((r) => r.references)
+    .filter((ref) => {
+      if (seen.has(ref.id)) return false;
+      seen.add(ref.id);
+      return true;
+    })
+    .slice(0, 30);
+
+  const avgConfidence = results.reduce((sum, r) => sum + (r.confidence ?? 0), 0) / results.length;
+
+  return {
+    translation,
+    matchType,
+    confidence: avgConfidence,
+    references,
+    typoSuggestions: results[0]?.typoSuggestions,
+    note:
+      lines.length > limited.length
+        ? `Hanya ${limited.length} baris pertama yang diterjemahkan (maksimal 12 baris per permintaan).`
+        : undefined,
   };
 }

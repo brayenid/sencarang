@@ -687,11 +687,30 @@ apiRouter.post(
           : [{ s: rawSrc, d: rawDst }];
 
       const { submitContribution, curateEntry } = await import("../services/contribution.service.js");
+      const { normalizeText: normText } = await import("@dayak/shared");
       let savedCount = 0;
+      let skippedCount = 0;
 
       for (const pair of pairs) {
         const regionalText = isReverse ? pair.d : pair.s;
         const indonesianText = isReverse ? pair.s : pair.d;
+
+        // Hindari duplikat: lewati jika pasangan identik sudah ada & verified
+        const dup = await query(
+          `SELECT 1 FROM translation_entries
+           WHERE status = 'verified'
+             AND source_lang = $1
+             AND target_lang = 'id'
+             AND normalized_source_text = $2
+             AND LOWER(TRIM(target_text)) = $3
+           LIMIT 1`,
+          [regionalLang, normText(regionalText), indonesianText.toLowerCase().trim()]
+        );
+        if (dup.rows.length > 0) {
+          skippedCount++;
+          continue;
+        }
+
         const wordCount = indonesianText.split(/\s+/).filter(Boolean).length;
         const unitType = wordCount <= 1 ? "word" : wordCount <= 4 ? "phrase" : "sentence";
 
@@ -719,7 +738,7 @@ apiRouter.post(
         savedCount++;
       }
 
-      res.status(201).json({ data: { savedCount } });
+      res.status(201).json({ data: { savedCount, skippedCount } });
     } catch (err) {
       next(err);
     }
