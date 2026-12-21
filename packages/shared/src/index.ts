@@ -276,6 +276,7 @@ export interface TranslateResponse {
     sourceText: string;
     targetText: string;
     dialect: string | null;
+    note?: string | null;
     similarity: number;
   }>;
   typoSuggestions?: Array<{

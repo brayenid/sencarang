@@ -570,14 +570,20 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
                         {(result.confidence * 100).toFixed(0)}%
                       </p>
                       {result.references.map((ref) => (
-                        <div key={ref.id} className="rounded-xl border p-3 text-sm">
+                        <div key={ref.id} className="space-y-1 rounded-xl border p-3 text-sm">
                           <div className="font-medium">
                             {ref.sourceText} &rarr; {ref.targetText}
                           </div>
-                          <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                          <div className="text-xs tabular-nums text-muted-foreground">
                             Similarity: {(ref.similarity * 100).toFixed(1)}%
                             {ref.dialect ? ` • Dialek: ${ref.dialect}` : ""}
                           </div>
+                          {ref.note && (
+                            <p className="rounded-md bg-muted/40 px-2 py-1 text-[11px] leading-relaxed text-muted-foreground">
+                              <span className="font-medium text-foreground">Catatan dibaca AI:</span>{" "}
+                              {ref.note}
+                            </p>
+                          )}
                         </div>
                       ))}
                     </div>
