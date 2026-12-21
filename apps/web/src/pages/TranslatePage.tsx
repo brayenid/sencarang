@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronRight, Copy, Globe2, Pencil, Star } from "lucide-react";
+import { ArrowLeftRight, BookOpen, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, Globe2, Pencil, Star } from "lucide-react";
 import type { LanguageItem, TranslateResponse } from "@dayak/shared";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { apiFetch } from "@/lib/api";
@@ -59,6 +59,8 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
   const [submittingSuggest, setSubmittingSuggest] = useState(false);
   const [ratedScore, setRatedScore] = useState<number | null>(null);
   const [ratingLoading, setRatingLoading] = useState(false);
+  const [inlineEdit, setInlineEdit] = useState("");
+  const [savingVerify, setSavingVerify] = useState(false);
 
   useEffect(() => {
     apiFetch<{ data: LanguageItem[] }>("/api/languages?active=true")
@@ -127,6 +129,7 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
         body: JSON.stringify({ text: inputText, sourceLang, targetLang }),
       });
       setResult(res.data);
+      setInlineEdit(res.data.translation || "");
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -135,14 +138,40 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
   }
 
   async function handleCopy() {
-    if (!result?.translation) return;
+    const toCopy = isTech ? inlineEdit : result?.translation;
+    if (!toCopy) return;
     try {
-      await navigator.clipboard.writeText(result.translation);
+      await navigator.clipboard.writeText(toCopy);
       setCopied(true);
       toast.success("Hasil terjemahan disalin.");
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       // ignore
+    }
+  }
+
+  async function handleVerifyInlineCorrection() {
+    if (!text.trim() || !inlineEdit.trim() || savingVerify) return;
+    setSavingVerify(true);
+    try {
+      const res = await apiFetch<{ data: { savedCount: number } }>("/api/translate/verify-correction", {
+        method: "POST",
+        body: JSON.stringify({
+          sourceLang,
+          targetLang,
+          sourceText: text.trim(),
+          correctedText: inlineEdit.trim(),
+        }),
+      });
+      toast.success(
+        res.data.savedCount > 1
+          ? `${res.data.savedCount} baris perbaikan langsung disimpan & verified!`
+          : "Perbaikan langsung disimpan & verified ke kamus!"
+      );
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSavingVerify(false);
     }
   }
 
@@ -386,26 +415,70 @@ export function TranslatePage({ mode = "public" }: { mode?: "public" | "technica
               </p>
             ) : (
               <div className="animate-fade-in-up space-y-4">
-                <div className="relative rounded-xl border border-border bg-muted/25 p-4 pr-11 sm:p-5 sm:pr-12">
-                  <p className="text-base font-semibold leading-relaxed text-foreground sm:text-lg">
-                    {result.translation || result.note || "Belum ada hasil."}
-                  </p>
-                  {result.translation && (
-                    <button
-                      type="button"
-                      onClick={handleCopy}
-                      className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                      title="Salin hasil"
-                      aria-label="Salin hasil"
-                    >
-                      {copied ? (
-                        <Check className="h-4 w-4 text-emerald-500" />
-                      ) : (
-                        <Copy className="h-4 w-4" />
+                {isTech ? (
+                  <div className="space-y-2.5">
+                    <div className="relative">
+                      <Textarea
+                        value={inlineEdit}
+                        onChange={(e) => setInlineEdit(e.target.value)}
+                        rows={Math.min(10, Math.max(4, inlineEdit.split("\n").length + 1))}
+                        placeholder="Edit langsung hasil terjemahan di sini lalu simpan sebagai verified..."
+                        className="min-h-[110px] resize-y bg-muted/20 pr-11 text-sm font-medium leading-relaxed text-foreground sm:text-base"
+                      />
+                      {inlineEdit && (
+                        <button
+                          type="button"
+                          onClick={handleCopy}
+                          className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                          title="Salin hasil"
+                          aria-label="Salin hasil"
+                        >
+                          {copied ? (
+                            <Check className="h-4 w-4 text-emerald-500" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+                        </button>
                       )}
-                    </button>
-                  )}
-                </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11px] text-muted-foreground">
+                        Edit langsung di kotak atas — baris yang sama jumlahnya otomatis tersimpan per kalimat.
+                      </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={savingVerify || !inlineEdit.trim()}
+                        onClick={handleVerifyInlineCorrection}
+                        className="h-8 gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs text-white hover:bg-emerald-700"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        {savingVerify ? "Menyimpan..." : "Simpan & Verified"}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="relative rounded-xl border border-border bg-muted/25 p-4 pr-11 sm:p-5 sm:pr-12">
+                    <p className="text-base font-semibold leading-relaxed text-foreground sm:text-lg">
+                      {result.translation || result.note || "Belum ada hasil."}
+                    </p>
+                    {result.translation && (
+                      <button
+                        type="button"
+                        onClick={handleCopy}
+                        className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                        title="Salin hasil"
+                        aria-label="Salin hasil"
+                      >
+                        {copied ? (
+                          <Check className="h-4 w-4 text-emerald-500" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {/* Nilai terjemahan (1-5 bintang) + Usulkan koreksi */}
                 <div className="flex flex-wrap items-center justify-between gap-2">

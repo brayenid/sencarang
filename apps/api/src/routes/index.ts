@@ -653,6 +653,79 @@ apiRouter.post("/translate/rate", requireAuth, async (req, res, next) => {
   }
 });
 
+// Simpan perbaikan langsung dari `/dashboard/translate` sebagai entri `verified`
+apiRouter.post(
+  "/translate/verify-correction",
+  requireAuth,
+  requireRole("sudo", "admin", "curator"),
+  async (req, res, next) => {
+    try {
+      const authReq = req as import("../middleware/auth.middleware.js").AuthenticatedRequest;
+      const { sourceLang, targetLang, sourceText, correctedText } = (req.body ?? {}) as {
+        sourceLang?: string;
+        targetLang?: string;
+        sourceText?: string;
+        correctedText?: string;
+      };
+
+      const rawSrc = (sourceText ?? "").trim();
+      const rawDst = (correctedText ?? "").trim();
+      if (!rawSrc || !rawDst) {
+        res.status(400).json({ error: "INVALID_INPUT", message: "Teks sumber dan hasil perbaikan wajib diisi." });
+        return;
+      }
+
+      const isReverse = sourceLang === "id";
+      const regionalLang = isReverse ? (targetLang || "tunjung") : (sourceLang || "tunjung");
+
+      // Jika input & perbaikan sama-sama multi-baris dengan jumlah baris sama, simpan per baris
+      const srcLines = rawSrc.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const dstLines = rawDst.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const pairs =
+        srcLines.length > 1 && srcLines.length === dstLines.length && srcLines.length <= 30
+          ? srcLines.map((s, i) => ({ s, d: dstLines[i] }))
+          : [{ s: rawSrc, d: rawDst }];
+
+      const { submitContribution, curateEntry } = await import("../services/contribution.service.js");
+      let savedCount = 0;
+
+      for (const pair of pairs) {
+        const regionalText = isReverse ? pair.d : pair.s;
+        const indonesianText = isReverse ? pair.s : pair.d;
+        const wordCount = indonesianText.split(/\s+/).filter(Boolean).length;
+        const unitType = wordCount <= 1 ? "word" : wordCount <= 4 ? "phrase" : "sentence";
+
+        const created = await submitContribution({
+          promptId: null,
+          userId: authReq.user!.id,
+          sourceLang: regionalLang,
+          targetLang: "id",
+          sourceText: regionalText,
+          targetText: indonesianText,
+          unitType,
+          dialect: null,
+          register: "neutral",
+          contributorKey: authReq.user!.id,
+          contributorName: authReq.user!.name,
+          contributorNote: "[Perbaikan Langsung Uji Penerjemah]",
+        });
+
+        await curateEntry({
+          entryId: created.id,
+          status: "verified",
+          reviewerId: authReq.user!.id,
+          reviewNote: "Disetujui langsung dari Uji Penerjemah",
+        });
+        savedCount++;
+      }
+
+      res.status(201).json({ data: { savedCount } });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // --- Pengaturan Model AI Dinamis Multi-Provider (Khusus `sudo`) ---
 apiRouter.get("/system/ai-settings", requireAuth, requireRole("sudo"), async (_req, res, next) => {
   try {
